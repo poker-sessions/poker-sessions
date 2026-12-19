@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { isRunning } from './model/session';
 import { useAppState } from './state';
+import { SyncBadge } from './ui/Backup';
 import { LivePage } from './ui/LivePage';
 import { SessionForm } from './ui/SessionForm';
 import { SessionsPage } from './ui/SessionsPage';
@@ -41,6 +42,7 @@ export function App() {
     <div class="app">
       <header class="top">
         <h1>{page === 'session' && arg === 'new' ? 'Add session' : TITLES[page] ?? 'Sessions'}</h1>
+        <SyncBadge st={st} />
       </header>
       {update && (
         <div class="banner">

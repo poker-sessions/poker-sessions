@@ -4,14 +4,13 @@ import { plainSigned } from './model/money';
 import { profit, stakesLabel, touch, type Session } from './model/session';
 import { DEFAULT_SETTINGS, type LastUsed, type Settings } from './model/settings';
 import { nowIso } from './model/time';
+import type { SyncErrorKind } from './sync/github';
 
 export interface GithubConfig {
   owner: string;
   repo: string;
   token: string;
 }
-
-export type SyncErrorKind = 'offline' | 'auth' | 'notfound' | 'other';
 
 export interface SyncStatus {
   dirty: boolean; // local changes not yet in the backup

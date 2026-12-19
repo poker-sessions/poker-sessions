@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { backupJson, sessionsCsv, shareFile } from '../export';
 import { visibleCurrencies, withCurrency, withGame } from '../model/settings';
 import { saveSessions, updateSettings, type AppState } from '../state';
+import { BackupSettings } from './Backup';
 import { CurrencyPicker, Field } from './fields';
 
 export function SettingsPage({ st }: { st: AppState }) {
@@ -24,6 +25,7 @@ export function SettingsPage({ st }: { st: AppState }) {
 
   return (
     <div class="stack">
+      <BackupSettings st={st} />
       <section class="card stack">
         <h2>Defaults</h2>
         <Field label="Default currency" hint="New sessions start in this currency.">
