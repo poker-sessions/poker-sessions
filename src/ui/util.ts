@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'preact/hooks';
+import { formatStakes, type Blinds, type Session } from '../model/session';
+
+/** Current hash route split into parts: "#/session/abc" → ["session", "abc"]. */
+export function useRoute(): string[] {
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const f = () => setHash(location.hash);
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, []);
+  return hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+}
+
+export const go = (path: string) => {
+  location.hash = '#/' + path;
+};
+
+/** Re-renders every `ms` milliseconds; returns the current time. */
+export function useNow(ms: number): Date {
+  const [now, setNow] = useState(new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), ms);
+    return () => clearInterval(t);
+  }, [ms]);
+  return now;
+}
+
+const newestFirst = (sessions: Session[]) =>
+  sessions.filter((s) => !s.deleted).sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
+
+export function recentLocations(sessions: Session[], n = 6): string[] {
+  const out: string[] = [];
+  for (const s of newestFirst(sessions)) {
+    if (s.location && !out.includes(s.location)) out.push(s.location);
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+const COMMON_BLINDS: Blinds[] = [{ sb: 100, bb: 200 }, { sb: 100, bb: 300 }, { sb: 200, bb: 500 }];
+
+export function recentBlinds(sessions: Session[], n = 6): Blinds[] {
+  const out: Blinds[] = [];
+  const seen = new Set<string>();
+  const add = (b?: Blinds) => {
+    if (!b || out.length >= n) return;
+    const k = formatStakes(b);
+    if (!seen.has(k)) {
+      seen.add(k);
+      out.push(b);
+    }
+  };
+  for (const s of newestFirst(sessions)) add(s.blinds);
+  if (out.length < 3) COMMON_BLINDS.forEach(add);
+  return out;
+}
+
+export const profitClass = (cents?: number) => (cents === undefined ? '' : cents > 0 ? 'pos' : cents < 0 ? 'neg' : '');

@@ -34,8 +34,15 @@ function csp(): Plugin {
   };
 }
 
+const VERSION = [
+  process.env.npm_package_version ?? 'dev',
+  process.env.GITHUB_SHA?.slice(0, 7) ?? 'local',
+  new Date().toISOString().slice(0, 10),
+].join(' · ');
+
 export default defineConfig({
   base: BASE,
+  define: { __APP_VERSION__: JSON.stringify(VERSION) },
   plugins: [
     preact(),
     csp(),

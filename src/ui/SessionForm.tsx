@@ -1,0 +1,117 @@
+import { useState } from 'preact/hooks';
+import { formatMoney } from '../model/money';
+import { durationMinutes, isRunning, newSession, profit, validate, type Session } from '../model/session';
+import { visibleGames } from '../model/settings';
+import { formatDuration, fromInputValue, toInputValue, toLocalIso } from '../model/time';
+import { deleteSession, saveMessage, saveSession, type AppState } from '../state';
+import { BlindsInput, CurrencyPicker, Field, GamePicker, LocationInput, MoneyInput } from './fields';
+import { go, profitClass, recentBlinds, recentLocations } from './util';
+
+/** A past session, defaulting to the last-used location and stakes, ending now after 4 hours. */
+function blank(st: AppState): Session {
+  const end = new Date();
+  end.setMinutes(Math.floor(end.getMinutes() / 15) * 15, 0, 0);
+  const start = toLocalIso(new Date(end.getTime() - 4 * 3600_000));
+  const lu = st.lastUsed;
+  return newSession({
+    start,
+    end: toLocalIso(end),
+    location: lu?.location ?? '',
+    game: lu?.game ?? visibleGames(st.settings)[0] ?? 'NLHE',
+    blinds: lu?.blinds,
+    currency: lu?.currency ?? st.settings.defaultCurrency,
+    buyIns: lu?.buyIn ? [{ amount: lu.buyIn, at: start }] : [],
+  });
+}
+
+export function SessionForm({ st, id }: { st: AppState; id?: string }) {
+  const existing = id && id !== 'new' ? st.sessions.find((s) => s.id === id && !s.deleted) : undefined;
+  const [d, setD] = useState<Session | null>(() => existing ?? (id === 'new' ? blank(st) : null));
+  const [errors, setErrors] = useState<string[]>([]);
+  if (!d) return <p class="empty">Session not found. <a href="#/">Back to sessions</a></p>;
+
+  const set = (patch: Partial<Session>) => setD({ ...d, ...patch });
+  const running = !!existing && isRunning(existing);
+  const p = profit(d);
+
+  async function save() {
+    // Drop empty rebuy rows (an empty first row is reported by validate).
+    const buyIns = d!.buyIns.filter((b, i) => i === 0 || b.amount > 0);
+    const errs = validate({ ...d!, buyIns });
+    if (buyIns.length && !buyIns[0].amount) errs.push('Enter the buy-in amount.');
+    if (!running && d!.cashOut === undefined) errs.push('Enter the cash-out.');
+    if (!running && !d!.end) errs.push('Enter the end time.');
+    if (!d!.blinds?.bb) errs.push('Enter the blinds (at least the big blind).');
+    setErrors(errs);
+    if (errs.length) return;
+    const clean: Session = { ...d!, buyIns, location: d!.location.trim(), notes: d!.notes?.trim() || undefined, expenses: d!.expenses || undefined };
+    await saveSession(clean, saveMessage(clean));
+    go(running ? 'live' : '');
+  }
+
+  async function remove() {
+    if (existing && confirm('Delete this session?')) {
+      await deleteSession(existing);
+      go('');
+    }
+  }
+
+  const setBuyIn = (i: number, amount?: number) =>
+    set({ buyIns: d.buyIns.map((b, j) => (j === i ? { ...b, amount: amount ?? 0 } : b)) });
+
+  return (
+    <form class="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
+      <Field label="Start">
+        <input class="input" type="datetime-local" value={toInputValue(d.start)}
+          onInput={(e) => set({ start: fromInputValue(e.currentTarget.value) ?? d.start })} />
+      </Field>
+      <Field label="End">
+        <input class="input" type="datetime-local" value={toInputValue(d.end)}
+          onInput={(e) => set({ end: fromInputValue(e.currentTarget.value) })} />
+      </Field>
+      <Field label="Breaks (minutes)">
+        <input class="input" type="number" inputMode="numeric" min={0} value={d.breakMinutes ?? ''}
+          onInput={(e) => set({ breakMinutes: Number(e.currentTarget.value) || undefined })} />
+      </Field>
+      <Field label="Location"><LocationInput value={d.location} onChange={(location) => set({ location })} suggestions={recentLocations(st.sessions)} /></Field>
+      <Field label="Game"><GamePicker value={d.game} onChange={(game) => set({ game })} settings={st.settings} /></Field>
+      <Field label="Blinds"><BlindsInput value={d.blinds} onChange={(blinds) => set({ blinds })} suggestions={recentBlinds(st.sessions)} /></Field>
+      <Field label="Currency"><CurrencyPicker value={d.currency} onChange={(currency) => set({ currency })} settings={st.settings} /></Field>
+
+      <Field label="Buy-ins">
+        <div class="stack tight">
+          {d.buyIns.map((b, i) => (
+            <div class="row-inline">
+              <span class="buyin-label">{i === 0 ? 'Buy-in' : `Rebuy ${i}`}</span>
+              <MoneyInput value={b.amount || undefined} onChange={(v) => setBuyIn(i, v)} />
+              <button type="button" class="icon-btn" aria-label="Remove" onClick={() => set({ buyIns: d.buyIns.filter((_, j) => j !== i) })}>✕</button>
+            </div>
+          ))}
+          <button type="button" class="btn small" onClick={() => set({ buyIns: [...d.buyIns, { amount: 0, at: d.start }] })}>
+            {d.buyIns.length ? '+ Add rebuy' : '+ Add buy-in'}
+          </button>
+        </div>
+      </Field>
+
+      <Field label="Cash-out" hint={running ? 'Leave empty while still playing.' : undefined}>
+        <MoneyInput value={d.cashOut} onChange={(cashOut) => set({ cashOut })} />
+      </Field>
+      <Field label="Tips and expenses"><MoneyInput value={d.expenses} onChange={(expenses) => set({ expenses })} placeholder="0" /></Field>
+      <Field label="Notes"><textarea class="input" rows={3} value={d.notes ?? ''} onInput={(e) => set({ notes: e.currentTarget.value })} /></Field>
+
+      {p !== undefined && (
+        <div class={'result ' + profitClass(p)}>
+          {formatMoney(p, d.currency, { signed: true })}
+          {d.end && <span class="result-sub"> in {formatDuration(durationMinutes(d))}</span>}
+        </div>
+      )}
+      {errors.map((e) => <div class="error">{e}</div>)}
+
+      <button class="btn primary big" type="submit">Save</button>
+      <div class="row-inline subtle-actions">
+        <a href={running ? '#/live' : '#/'}>Cancel</a>
+        {existing && <button type="button" class="link danger" onClick={remove}>Delete session</button>}
+      </div>
+    </form>
+  );
+}

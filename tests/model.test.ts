@@ -1,0 +1,148 @@
+import { describe, expect, test } from 'vitest';
+import { amountToInput, formatMoney, parseMoney, plainSigned } from '../src/model/money';
+import { durationMinutes, formatStakes, profit, netProfit, validate } from '../src/model/session';
+import { DEFAULT_SETTINGS, mergeSettings, withCurrency, withGame } from '../src/model/settings';
+import { fromInputValue, formatDuration, toInputValue, toLocalIso } from '../src/model/time';
+import { parseBackup, serializeBackup } from '../src/model/backup';
+import { mk } from './helpers';
+
+describe('parseMoney', () => {
+  test.each([
+    ['250', 25000],
+    ['250.5', 25050],
+    ['250,50', 25050],
+    ['1,234.50', 123450],
+    ['1.234,50', 123450],
+    ['1,234', 123400],
+    ['1.234.567', 123456700],
+    ["1'234.50", 123450],
+    ['€ 45', 4500],
+    ['$1,000', 100000],
+    ['-45', -4500],
+    ['€-45', -4500],
+    ['(45)', -4500],
+    ['0.5', 50],
+    ['0,25', 25],
+    ['12.345,6', 1234560],
+    ['0', 0],
+  ])('%s → %i cents', (input, cents) => expect(parseMoney(input)).toBe(cents));
+
+  test.each(['', '   ', 'abc', '€'])('%j → null', (input) => expect(parseMoney(input)).toBeNull());
+
+  test('numbers', () => {
+    expect(parseMoney(12.5)).toBe(1250);
+    expect(parseMoney(NaN)).toBeNull();
+  });
+});
+
+describe('money formatting', () => {
+  test('amountToInput', () => {
+    expect(amountToInput(25000)).toBe('250');
+    expect(amountToInput(25050)).toBe('250.50');
+  });
+  test('formatMoney', () => {
+    expect(formatMoney(25000, 'EUR')).toMatch(/€/);
+    expect(formatMoney(25000, 'EUR')).toMatch(/250/);
+    expect(formatMoney(25000, 'EUR')).not.toMatch(/\.00|,00/);
+    expect(formatMoney(-4550, 'GBP')).toMatch(/^−.*45[.,]50/);
+    expect(formatMoney(100, 'USD', { signed: true })).toMatch(/^\+/);
+    expect(formatMoney(100, 'CHF')).toMatch(/CHF/);
+  });
+  test('plainSigned', () => {
+    expect(plainSigned(24500)).toBe('+245.00');
+    expect(plainSigned(-3000)).toBe('-30.00');
+  });
+});
+
+describe('session', () => {
+  test('formatStakes', () => {
+    expect(formatStakes({ sb: 100, bb: 300 })).toBe('1/3');
+    expect(formatStakes({ sb: 100, bb: 300, third: 600 })).toBe('1/3/6');
+    expect(formatStakes({ sb: 50, bb: 100 })).toBe('0.5/1');
+    expect(formatStakes({ sb: 25, bb: 50 })).toBe('0.25/0.5');
+    expect(formatStakes(undefined)).toBe('?');
+  });
+  test('profit counts every rebuy', () => {
+    const s = mk({
+      buyIns: [
+        { amount: 30000, at: '2026-12-01T20:00:00+01:00' },
+        { amount: 30000, at: '2026-12-01T22:00:00+01:00' },
+      ],
+      cashOut: 100000,
+      expenses: 1500,
+    });
+    expect(profit(s)).toBe(40000);
+    expect(netProfit(s)).toBe(38500);
+    expect(profit(mk({ cashOut: undefined }))).toBeUndefined();
+  });
+  test('duration minus breaks; running sessions count to now', () => {
+    expect(durationMinutes(mk({ breakMinutes: 30 }))).toBe(210);
+    const running = mk({ end: undefined, cashOut: undefined });
+    expect(durationMinutes(running, new Date('2026-12-01T21:30:00+01:00'))).toBe(90);
+  });
+  test('validate', () => {
+    expect(validate(mk())).toEqual([]);
+    expect(validate(mk({ buyIns: [] }))).toHaveLength(1);
+    expect(validate(mk({ end: '2026-12-01T19:00:00+01:00' }))).toHaveLength(1);
+  });
+});
+
+describe('time', () => {
+  test('local ISO keeps the offset', () => {
+    expect(toLocalIso(new Date('2026-12-19T20:30:00Z'))).toBe('2026-12-19T21:30:00+01:00');
+    expect(toLocalIso(new Date('2026-07-01T20:30:00Z'))).toBe('2026-07-01T22:30:00+02:00');
+  });
+  test('datetime-local round trip', () => {
+    expect(toInputValue('2026-12-19T21:30:00+01:00')).toBe('2026-12-19T21:30');
+    expect(fromInputValue('2026-12-19T21:30')).toBe('2026-12-19T21:30:00+01:00');
+    expect(fromInputValue('')).toBeUndefined();
+  });
+  test('formatDuration', () => {
+    expect(formatDuration(245)).toBe('4h 05m');
+    expect(formatDuration(40)).toBe('40m');
+    expect(formatDuration(119.7)).toBe('2h 00m');
+  });
+});
+
+describe('settings', () => {
+  test('defaults', () => {
+    expect(DEFAULT_SETTINGS.games).toEqual(['NLHE', 'PLO']);
+    expect(DEFAULT_SETTINGS.currencies).toEqual(['EUR', 'USD', 'GBP']);
+    expect(DEFAULT_SETTINGS.defaultCurrency).toBe('EUR');
+  });
+  test('adding games and currencies', () => {
+    const s = withGame(DEFAULT_SETTINGS, 'Short Deck');
+    expect(s.games).toEqual(['NLHE', 'PLO', 'Short Deck']);
+    expect(withGame(s, 'short deck').games).toHaveLength(3); // case-insensitive duplicate
+    const hidden = { ...s, hiddenGames: ['PLO'] };
+    expect(withGame(hidden, 'plo').hiddenGames).toEqual([]); // adding again un-hides
+    expect(withCurrency(DEFAULT_SETTINGS, 'chf').currencies).toEqual(['EUR', 'USD', 'GBP', 'CHF']);
+    expect(withCurrency(DEFAULT_SETTINGS, 'euro')).toBe(DEFAULT_SETTINGS); // not an ISO code
+  });
+  test('merge: newer wins, lists are unions', () => {
+    const a = { ...withGame(DEFAULT_SETTINGS, 'Stud'), defaultCurrency: 'GBP', updatedAt: '2026-12-02T00:00:00Z' };
+    const b = { ...withCurrency(DEFAULT_SETTINGS, 'CHF'), updatedAt: '2026-12-01T00:00:00Z' };
+    const m = mergeSettings(b, a);
+    expect(m.defaultCurrency).toBe('GBP');
+    expect(m.games).toContain('Stud');
+    expect(m.currencies).toContain('CHF');
+  });
+});
+
+describe('backup file', () => {
+  test('round trip, one session per line, stable key order', () => {
+    const s1 = mk({ start: '2026-12-03T20:00:00+01:00' });
+    const s2 = mk({ start: '2026-12-01T20:00:00+01:00', deleted: false });
+    const text = serializeBackup(DEFAULT_SETTINGS, [s1, s2]);
+    const back = parseBackup(text);
+    expect(back.sessions.map((s) => s.id)).toEqual([s2.id, s1.id]); // sorted by start
+    expect(back.sessions[0]).not.toHaveProperty('deleted');
+    expect(text.split('\n').filter((l) => l.startsWith('    {'))).toHaveLength(2);
+    // Same data with keys in another order serializes identically.
+    const shuffled = Object.fromEntries(Object.entries(s1).reverse()) as typeof s1;
+    expect(serializeBackup(DEFAULT_SETTINGS, [shuffled, s2])).toBe(text);
+  });
+  test('rejects other JSON', () => {
+    expect(() => parseBackup('{"sessions": []}')).toThrow();
+  });
+});

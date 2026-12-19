@@ -1,9 +1,14 @@
 import { render } from 'preact';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './app';
+import { loadState } from './state';
+import { requestPersistence } from './store/db';
 import './style.css';
 
 render(<App />, document.getElementById('app')!);
+if (import.meta.env.DEV && location.search.includes('demo')) import('./dev/demo').then((m) => m.seedDemo());
+else loadState();
+requestPersistence();
 
 // Offline support. When a new version is deployed, the app asks before reloading.
 const update = registerSW({

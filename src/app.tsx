@@ -1,8 +1,54 @@
+import { useEffect, useState } from 'preact/hooks';
+import { isRunning } from './model/session';
+import { useAppState } from './state';
+import { LivePage } from './ui/LivePage';
+import { SessionForm } from './ui/SessionForm';
+import { SessionsPage } from './ui/SessionsPage';
+import { SettingsPage } from './ui/SettingsPage';
+import { StatsPage } from './ui/StatsPage';
+import { TabBar } from './ui/TabBar';
+import { useRoute } from './ui/util';
+
+const TITLES: Record<string, string> = {
+  '': 'Sessions', live: 'Live session', stats: 'Stats', import: 'Import', settings: 'Settings', session: 'Session',
+};
+
 export function App() {
+  const st = useAppState();
+  const [page = '', arg] = useRoute();
+  const [update, setUpdate] = useState<null | (() => void)>(null);
+
+  useEffect(() => {
+    const f = (e: Event) => setUpdate(() => (e as CustomEvent<() => void>).detail);
+    addEventListener('app-update', f);
+    return () => removeEventListener('app-update', f);
+  }, []);
+  useEffect(() => window.scrollTo(0, 0), [page, arg]);
+
+  if (!st.loaded) return <div class="loading">Loading…</div>;
+
+  let body;
+  switch (page) {
+    case 'live': body = <LivePage st={st} />; break;
+    case 'session': body = <SessionForm key={arg} st={st} id={arg} />; break;
+    case 'stats': body = <StatsPage st={st} />; break;
+    case 'settings': body = <SettingsPage st={st} />; break;
+    case 'import': body = <p class="empty">Import arrives with phase 3.</p>; break;
+    default: body = <SessionsPage st={st} />;
+  }
+
   return (
-    <main class="page">
-      <h1>Poker Sessions</h1>
-      <p>Scaffold: the app shell arrives in phase 1.</p>
-    </main>
+    <div class="app">
+      <header class="top">
+        <h1>{page === 'session' && arg === 'new' ? 'Add session' : TITLES[page] ?? 'Sessions'}</h1>
+      </header>
+      {update && (
+        <div class="banner">
+          A new version is ready. <button class="btn small primary" onClick={update}>Reload</button>
+        </div>
+      )}
+      <main class="page">{body}</main>
+      <TabBar active={page} live={st.sessions.some(isRunning)} />
+    </div>
   );
 }

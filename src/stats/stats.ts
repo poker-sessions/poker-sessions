@@ -1,0 +1,85 @@
+import { durationMinutes, formatStakes, profit, type Blinds, type Session } from '../model/session';
+
+/** The blind that bb/hr is measured in. The big blind, even when a third blind is present. */
+export const rateBlind = (b: Blinds) => b.bb;
+
+export interface Totals {
+  sessions: number;
+  wins: number;
+  minutes: number;
+  profit: number; // cents, before expenses
+  expenses: number;
+  bbWon: number; // big blinds won, over sessions with known blinds
+  bbMinutes: number; // minutes of those sessions
+}
+
+export interface Filter {
+  currency: string;
+  from?: number; // ms, inclusive
+  to?: number; // ms, exclusive
+}
+
+/** Finished, not deleted, in the currency and date range. */
+export function finished(sessions: Session[], f: Filter): Session[] {
+  return sessions.filter((s) => {
+    if (s.deleted || s.cashOut === undefined || s.currency !== f.currency) return false;
+    const t = Date.parse(s.start);
+    return (f.from === undefined || t >= f.from) && (f.to === undefined || t < f.to);
+  });
+}
+
+export function totals(sessions: Session[]): Totals {
+  const t: Totals = { sessions: 0, wins: 0, minutes: 0, profit: 0, expenses: 0, bbWon: 0, bbMinutes: 0 };
+  for (const s of sessions) {
+    const p = profit(s);
+    if (p === undefined) continue;
+    const min = durationMinutes(s);
+    t.sessions++;
+    if (p > 0) t.wins++;
+    t.minutes += min;
+    t.profit += p;
+    t.expenses += s.expenses ?? 0;
+    const bb = s.blinds && rateBlind(s.blinds);
+    if (bb) {
+      t.bbWon += p / bb;
+      t.bbMinutes += min;
+    }
+  }
+  return t;
+}
+
+/** Cents per hour, or undefined with no time played. */
+export const perHour = (t: Totals) => (t.minutes > 0 ? t.profit / (t.minutes / 60) : undefined);
+export const bbPerHour = (t: Totals) => (t.bbMinutes > 0 ? t.bbWon / (t.bbMinutes / 60) : undefined);
+export const winRate = (t: Totals) => (t.sessions ? t.wins / t.sessions : undefined);
+
+export interface Group {
+  key: string;
+  totals: Totals;
+}
+
+export function groupBy(sessions: Session[], keyOf: (s: Session) => string): Group[] {
+  const map = new Map<string, Session[]>();
+  for (const s of sessions) {
+    const k = keyOf(s);
+    map.set(k, [...(map.get(k) ?? []), s]);
+  }
+  return [...map].map(([key, list]) => ({ key, totals: totals(list) }));
+}
+
+export const stakesKey = (s: Session) => `${formatStakes(s.blinds)} ${s.game}`;
+
+/** Running total after each session, in date order (for the chart). */
+export function cumulative(sessions: Session[]): { t: number; total: number }[] {
+  let total = 0;
+  return [...sessions]
+    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+    .map((s) => ({ t: Date.parse(s.start), total: (total += profit(s) ?? 0) }));
+}
+
+/** Currencies with sessions, most used first. */
+export function currenciesUsed(sessions: Session[]): string[] {
+  const n = new Map<string, number>();
+  for (const s of sessions) if (!s.deleted) n.set(s.currency, (n.get(s.currency) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+}

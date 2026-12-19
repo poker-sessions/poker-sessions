@@ -1,0 +1,148 @@
+// Drives headless Firefox at iPhone width through the main flows, checks the results and saves screenshots.
+// Usage: start the dev server (npx vite --host 127.0.0.1 --port 5317), then
+//   node scripts/screenshots.mjs http://127.0.0.1:5317/poker-sessions/ <out-dir>
+// Needs `firefox` on PATH. Uses WebDriver BiDi directly (Node 22's built-in WebSocket), no test framework.
+// (Chromium could not load local pages on the dev machine, so this uses Firefox.)
+import { spawn } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const [base, outArg] = process.argv.slice(2);
+if (!base || !outArg) {
+  console.error('usage: node scripts/screenshots.mjs <base-url> <out-dir>');
+  process.exit(2);
+}
+const out = resolve(outArg);
+const W = 390, H = 844, PORT = 9227;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const browser = spawn('firefox', [
+  '--headless', '--no-remote', '--profile', mkdtempSync(join(out, 'profile-')), '--remote-debugging-port', String(PORT),
+]);
+process.on('exit', () => browser.kill()); // also when a setup step throws
+await new Promise((res, rej) => {
+  let buf = '';
+  const onData = (d) => {
+    buf += d;
+    if (/WebDriver BiDi listening/.test(buf)) res();
+  };
+  browser.stderr.on('data', onData);
+  browser.stdout.on('data', onData);
+  browser.on('exit', () => rej(new Error('firefox exited:\n' + buf)));
+  setTimeout(() => rej(new Error('firefox did not start:\n' + buf)), 30_000);
+});
+
+const ws = new WebSocket(`ws://127.0.0.1:${PORT}/session`);
+await new Promise((r, j) => {
+  ws.onopen = r;
+  ws.onerror = () => j(new Error('could not connect to firefox'));
+});
+let nextId = 0;
+const pending = new Map();
+const problems = [];
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && pending.has(m.id)) {
+    const p = pending.get(m.id);
+    pending.delete(m.id);
+    m.type === 'error' ? p.rej(new Error(`${m.error}: ${m.message}`)) : p.res(m.result);
+  } else if (m.method === 'log.entryAdded' && (m.params.level === 'error' || m.params.type === 'javascript')) {
+    problems.push(`page ${m.params.type} error: ${m.params.text}`);
+  }
+};
+const send = (method, params = {}) =>
+  new Promise((res, rej) => {
+    const id = ++nextId;
+    const t = setTimeout(() => rej(new Error('no answer to ' + method)), 15_000);
+    pending.set(id, { res: (v) => { clearTimeout(t); res(v); }, rej: (e) => { clearTimeout(t); rej(e); } });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+
+await send('session.new', { capabilities: {} });
+await send('session.subscribe', { events: ['log.entryAdded'] });
+const { context } = await send('browsingContext.create', { type: 'tab' });
+await send('browsingContext.setViewport', { context, viewport: { width: W, height: H }, devicePixelRatio: 2 });
+
+async function ev(expression) {
+  const r = await send('script.evaluate', { expression, target: { context }, awaitPromise: true, resultOwnership: 'none' });
+  if (r.type === 'exception') throw new Error(r.exceptionDetails.text);
+  return r.result.value;
+}
+async function waitFor(expr, what, ms = 8000) {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) if (await ev(expr)) return;
+  throw new Error('timed out waiting for ' + what);
+}
+async function shot(name) {
+  await sleep(300);
+  const { data } = await send('browsingContext.captureScreenshot', { context, origin: 'document' });
+  writeFileSync(join(out, name + '.png'), Buffer.from(data, 'base64'));
+  console.log('saved', name + '.png');
+}
+const click = (text) =>
+  ev(`(() => {
+    const el = [...document.querySelectorAll('button, a')].find((e) => e.textContent.trim() === ${JSON.stringify(text)});
+    if (!el) throw new Error('nothing to click: ' + ${JSON.stringify(text)});
+    el.click();
+    return true;
+  })()`);
+const fill = (label, value) =>
+  ev(`(() => {
+    const f = [...document.querySelectorAll('.field')].find((x) => x.querySelector('.label')?.textContent === ${JSON.stringify(label)});
+    const el = f?.querySelector('input, textarea');
+    if (!el) throw new Error('no field: ' + ${JSON.stringify(label)});
+    el.value = ${JSON.stringify(value)};
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+const text = (sel) => ev(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
+const route = async (hash) => {
+  await ev(`(location.hash = ${JSON.stringify(hash)}, true)`);
+  await sleep(250);
+};
+function check(cond, msg) {
+  if (!cond) problems.push('check failed: ' + msg);
+}
+
+try {
+  await send('browsingContext.navigate', { context, url: base + '?demo#/', wait: 'complete' });
+  await waitFor(`document.querySelectorAll('.list .row').length > 10`, 'demo sessions');
+  await shot('01-sessions');
+
+  await route('#/live');
+  await waitFor(`!!document.querySelector('.clock')`, 'live timer');
+  check((await text('.live-in')).includes('600'), 'live session is in for 600');
+  await shot('02-live');
+  await click('Rebuy');
+  await shot('03-rebuy');
+  await click('Add rebuy');
+  await waitFor(`document.querySelector('.live-in')?.textContent.includes('900')`, 'rebuy added (in for 900)');
+  await click('End session');
+  await fill('Cash-out', '1250');
+  await shot('04-end');
+  check((await text('.result')).includes('350'), 'result shows +350');
+  await click('Save session');
+  await waitFor(`location.hash === '#/'`, 'back on the session list');
+  check((await text('.list .row .amount')).includes('350'), 'newest session shows +350');
+
+  await route('#/live');
+  await waitFor(`!!document.querySelector('form')`, 'start form');
+  await shot('05-start');
+  await route('#/stats');
+  await waitFor(`!!document.querySelector('.tiles')`, 'stats tiles');
+  await shot('06-stats');
+  await route('#/session/new');
+  await waitFor(`!!document.querySelector('form')`, 'session form');
+  await shot('07-new-session');
+  await route('#/settings');
+  await waitFor(`!!document.querySelector('.card')`, 'settings');
+  await shot('08-settings');
+} catch (e) {
+  problems.push('flow stopped: ' + e.message);
+  await shot('99-failure').catch(() => {});
+} finally {
+  await send('session.end').catch(() => {});
+  ws.close();
+  browser.kill();
+}
+console.log(problems.length ? 'PROBLEMS:\n' + problems.join('\n') : 'flow OK, no page errors');
+process.exit(problems.length ? 1 : 0);

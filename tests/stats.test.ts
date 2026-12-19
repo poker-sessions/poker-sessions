@@ -1,0 +1,44 @@
+import { expect, test } from 'vitest';
+import { bbPerHour, cumulative, currenciesUsed, finished, groupBy, perHour, stakesKey, totals, winRate } from '../src/stats/stats';
+import { mk } from './helpers';
+
+const a = mk(); // 1/3, 4h, +400
+const b = mk({
+  start: '2026-12-05T20:00:00+01:00',
+  end: '2026-12-05T22:00:00+01:00',
+  blinds: { sb: 100, bb: 200, third: 500 },
+  buyIns: [{ amount: 50000, at: '2026-12-05T20:00:00+01:00' }],
+  cashOut: 30000, // −200
+  expenses: 1000,
+});
+const usd = mk({ currency: 'USD' });
+const running = mk({ end: undefined, cashOut: undefined });
+const deleted = mk({ deleted: true });
+
+test('finished: currency, not running, not deleted, date range', () => {
+  const all = [a, b, usd, running, deleted];
+  expect(finished(all, { currency: 'EUR' })).toEqual([a, b]);
+  expect(finished(all, { currency: 'EUR', from: Date.parse('2026-12-03T00:00:00+01:00') })).toEqual([b]);
+});
+
+test('totals, per hour, bb/hr in the big blind (not the third blind)', () => {
+  const t = totals([a, b]);
+  expect(t).toMatchObject({ sessions: 2, wins: 1, minutes: 360, profit: 20000, expenses: 1000 });
+  expect(perHour(t)).toBeCloseTo(20000 / 6);
+  // a: +400 / 3 = +133.3 bb; b: −200 / 2 = −100 bb (big blind 2, not the third blind 5). 6 hours.
+  expect(bbPerHour(t)).toBeCloseTo((400 / 3 - 100) / 6);
+  expect(winRate(t)).toBe(0.5);
+});
+
+test('groupBy stakes', () => {
+  const g = groupBy([a, b], stakesKey);
+  expect(g.map((x) => x.key).sort()).toEqual(['1/2/5 NLHE', '1/3 NLHE']);
+});
+
+test('cumulative is in date order', () => {
+  expect(cumulative([b, a]).map((p) => p.total)).toEqual([40000, 20000]);
+});
+
+test('currenciesUsed, most used first', () => {
+  expect(currenciesUsed([a, b, usd, deleted])).toEqual(['EUR', 'USD']);
+});

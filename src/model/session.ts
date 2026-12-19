@@ -1,0 +1,106 @@
+import { minutesBetween, nowIso } from './time';
+
+/** Blind amounts in cents. `third` is the optional third blind (e.g. 1/3/6). */
+export interface Blinds {
+  sb: number;
+  bb: number;
+  third?: number;
+}
+
+export interface BuyIn {
+  amount: number; // cents
+  at: string; // ISO time
+}
+
+export type SourceApp = 'manual' | 'pokermanager' | 'pbt' | 'backup' | 'csv';
+
+export interface Session {
+  id: string;
+  start: string;
+  end?: string;
+  breakMinutes?: number;
+  location: string;
+  game: string;
+  blinds?: Blinds; // missing only for imported rows whose stakes could not be read
+  buyIns: BuyIn[]; // first = initial buy-in, the rest = rebuys
+  cashOut?: number; // undefined while the session is running
+  expenses?: number; // tips etc.
+  currency: string;
+  notes?: string;
+  tags?: string[];
+  source: { app: SourceApp; key?: string };
+  createdAt: string;
+  updatedAt: string;
+  deleted?: boolean; // tombstone, so a delete reaches the backup and other devices
+}
+
+export const totalBuyIn = (s: Pick<Session, 'buyIns'>) => s.buyIns.reduce((sum, b) => sum + b.amount, 0);
+
+/** Cash-out minus every buy-in. Undefined while running. */
+export function profit(s: Session): number | undefined {
+  return s.cashOut === undefined ? undefined : s.cashOut - totalBuyIn(s);
+}
+
+/** Profit after expenses (tips etc.). */
+export function netProfit(s: Session): number | undefined {
+  const p = profit(s);
+  return p === undefined ? undefined : p - (s.expenses ?? 0);
+}
+
+export const isRunning = (s: Session) => !s.deleted && s.cashOut === undefined;
+
+/** Minutes played (end − start − breaks). A running session counts up to `now`. */
+export function durationMinutes(s: Session, now: Date = new Date()): number {
+  const end = s.end ?? (isRunning(s) ? now : s.start);
+  return Math.max(0, minutesBetween(s.start, end) - (s.breakMinutes ?? 0));
+}
+
+/** 300 → "3", 50 → "0.5", 25 → "0.25". */
+export function formatBlind(cents: number): string {
+  if (cents % 100 === 0) return String(cents / 100);
+  return (cents / 100).toFixed(2).replace(/0$/, '');
+}
+
+/** "1/3" or "1/3/6". */
+export function formatStakes(b?: Blinds): string {
+  if (!b) return '?';
+  const parts = [b.sb, b.bb];
+  if (b.third) parts.push(b.third);
+  return parts.map(formatBlind).join('/');
+}
+
+/** "1/3 NLHE" */
+export const stakesLabel = (s: Pick<Session, 'blinds' | 'game'>) => `${formatStakes(s.blinds)} ${s.game}`.trim();
+
+export const sameBlinds = (a?: Blinds, b?: Blinds) =>
+  !!a && !!b && a.sb === b.sb && a.bb === b.bb && (a.third ?? 0) === (b.third ?? 0);
+
+export function newId(): string {
+  return crypto.randomUUID();
+}
+
+type NewSessionFields = Omit<Session, 'id' | 'createdAt' | 'updatedAt' | 'source'> &
+  Partial<Pick<Session, 'id' | 'source'>>;
+
+export function newSession(fields: NewSessionFields): Session {
+  const now = nowIso();
+  return { id: newId(), source: { app: 'manual' }, ...fields, createdAt: now, updatedAt: now };
+}
+
+/** A copy marked as changed now (merge keeps the newest `updatedAt`). */
+export function touch(s: Session): Session {
+  return { ...s, updatedAt: nowIso() };
+}
+
+/** "Problems that block saving", or [] when the session is valid. */
+export function validate(s: Session): string[] {
+  const errs: string[] = [];
+  if (isNaN(Date.parse(s.start))) errs.push('Start time is missing.');
+  if (s.end && Date.parse(s.end) < Date.parse(s.start)) errs.push('End time is before the start time.');
+  if (!s.buyIns.length) errs.push('Add at least one buy-in.');
+  if (s.buyIns.some((b) => b.amount < 0)) errs.push('Buy-ins cannot be negative.');
+  if (s.cashOut !== undefined && s.cashOut < 0) errs.push('Cash-out cannot be negative.');
+  if (!s.currency) errs.push('Pick a currency.');
+  if (!s.game) errs.push('Pick a game.');
+  return errs;
+}
