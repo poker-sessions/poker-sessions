@@ -1,0 +1,8 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #0b1712;
+  color: #e8efe9;
+}
+body { margin: 0; }
+.page { padding: 16px; }
