@@ -1,0 +1,63 @@
+# Poker Sessions
+
+A web app for tracking live cash-game sessions on an iPhone, with no App Store. It's added to the Home Screen,
+works offline and keeps its data on the phone. Every save is also committed to a **private** GitHub repo as a backup.
+
+- Live sessions: start with a buy-in, rebuy any time, end with the cash-out.
+- Stakes as small blind / big blind / optional third blind (`1/3`, `1/3/6`). Games: NLHE, PLO, plus your own.
+- Currencies: EUR (default), USD, GBP, plus any others you add. Stats are kept per currency.
+- Stats: profit, per hour, bb/hour, winning %, breakdowns by stakes, location, game, month and year, profit chart.
+- Import from other apps (preview first, duplicates skipped). Export to CSV or JSON.
+
+## Install on the iPhone
+
+1. Open `https://<your-user>.github.io/poker-sessions/` in **Safari**.
+2. Tap Share → **Add to Home Screen**. Open it from the Home Screen from then on. Home Screen apps keep their storage;
+   Safari tabs may lose theirs after weeks unused.
+
+## Set up the backup (once)
+
+1. On GitHub, create a **private** repo named `poker-sessions-data` (tick "Add a README").
+2. Create a fine-grained token at <https://github.com/settings/personal-access-tokens/new>:
+   - Repository access: **Only select repositories** → `poker-sessions-data`
+   - Permissions → Repository permissions → **Contents: Read and write**
+   - Expiration: the longest you are comfortable with. When it expires, the badge says "Backup failed";
+     make a new token and connect again.
+3. In the app: Settings → Backup to GitHub → enter your GitHub user, the repo name and the token → **Connect**.
+   The app refuses a public repo.
+
+What the backup contains: `sessions.json` (every session, one per line, so each commit's diff shows the change)
+and `imports/` (the original files you imported). The token stays on the phone. It is never in this repo.
+
+A new or reset phone: install the app, connect with a token, and every session comes back.
+
+## Import
+
+Export a CSV from the other app and get it onto the phone (Files, AirDrop, or email it to yourself), then
+Import → Choose a file. The preview shows the session count, date range, profit and hours. Check them against the
+other app before importing.
+
+| Source | Status |
+| --- | --- |
+| Poker Sessions CSV / JSON backup | supported |
+| Poker Manager (Android) | waiting for a sample export |
+| Poker Bankroll Tracker | waiting for a sample export |
+
+## Development
+
+```sh
+nix develop -c npm install
+nix develop -c npm run dev        # http://localhost:5173/poker-sessions/ (add ?demo for made-up data)
+nix develop -c npm test           # Vitest
+nix develop -c npm run build      # type check + production build in dist/
+```
+
+Visual check (headless Firefox at iPhone width, saves screenshots and fails on page errors):
+
+```sh
+nix develop -c npx vite --host 127.0.0.1 --port 5317 &
+nix develop -c node scripts/screenshots.mjs http://127.0.0.1:5317/poker-sessions/ /some/out/dir
+```
+
+Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`; Settings → Pages → Source: GitHub Actions).
+Real exports used for testing go in `fixtures/private/` (gitignored). This repo is public.

@@ -136,6 +136,25 @@ try {
   await route('#/settings');
   await waitFor(`!!document.querySelector('.card')`, 'settings');
   await shot('08-settings');
+
+  // Import a small CSV in this app's own export format through the real file input.
+  const csv = join(out, 'import-sample.csv');
+  writeFileSync(csv, [
+    'id,start,end,minutes,break_minutes,location,game,stakes,sb,bb,third_blind,currency,buy_ins,total_buy_in,cash_out,profit,expenses,notes',
+    'x1,2025-03-01T20:00:00+01:00,2025-03-02T01:00:00+01:00,300,,Old Club,NLHE,1/2,1,2,,EUR,200+200,400,650,250,,',
+    'x2,2025-03-08T20:00:00+01:00,2025-03-08T23:00:00+01:00,180,,Old Club,PLO,1/2/5,1,2,5,EUR,500,500,320,-180,,',
+  ].join('\n'));
+  await route('#/import');
+  const node = await send('script.evaluate', {
+    expression: `document.querySelector('.file-input')`, target: { context }, awaitPromise: false, resultOwnership: 'root',
+  });
+  await send('input.setFiles', { context, element: { sharedId: node.result.sharedId }, files: [csv] });
+  await waitFor(`!!document.querySelector('.tiles')`, 'import preview');
+  check((await text('.tiles .tile-value')) === '2', 'preview shows 2 sessions to import');
+  await shot('09-import-preview');
+  await click('Import 2 sessions');
+  await waitFor(`!!document.querySelector('.good-card')`, 'import done');
+  check((await text('.good-card')).includes('Imported 2 sessions'), 'import confirmation');
 } catch (e) {
   problems.push('flow stopped: ' + e.message);
   await shot('99-failure').catch(() => {});

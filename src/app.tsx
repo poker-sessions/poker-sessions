@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { isRunning } from './model/session';
 import { useAppState } from './state';
 import { SyncBadge } from './ui/Backup';
+import { ImportPage } from './ui/ImportPage';
 import { LivePage } from './ui/LivePage';
 import { SessionForm } from './ui/SessionForm';
 import { SessionsPage } from './ui/SessionsPage';
@@ -34,7 +35,7 @@ export function App() {
     case 'session': body = <SessionForm key={arg} st={st} id={arg} />; break;
     case 'stats': body = <StatsPage st={st} />; break;
     case 'settings': body = <SettingsPage st={st} />; break;
-    case 'import': body = <p class="empty">Import arrives with phase 3.</p>; break;
+    case 'import': body = <ImportPage st={st} />; break;
     default: body = <SessionsPage st={st} />;
   }
 

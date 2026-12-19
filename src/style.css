@@ -38,6 +38,10 @@ h2 { font-size: 1.05rem; margin: 0 0 4px; }
 .badge.good { color: var(--pos); border-color: color-mix(in srgb, var(--pos) 40%, transparent); }
 .badge.warn { color: #f2c14e; border-color: color-mix(in srgb, #f2c14e 40%, transparent); }
 .badge.bad { color: var(--neg); border-color: color-mix(in srgb, var(--neg) 50%, transparent); }
+/* Visually hidden but still there, so iOS opens the picker when the label is tapped */
+.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+label.btn { position: relative; }
+.good-card { border-color: color-mix(in srgb, var(--pos) 50%, transparent); }
 .steps { padding-left: 20px; margin: 6px 0 0; }
 .steps li { margin-bottom: 4px; }
 .page { flex: 1; padding: 16px 16px calc(env(safe-area-inset-bottom) + 84px); max-width: 640px; width: 100%; margin: 0 auto; }
