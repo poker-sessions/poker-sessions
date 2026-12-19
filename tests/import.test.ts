@@ -115,9 +115,8 @@ describe('pipeline', () => {
   test('backup JSON and unknown files', () => {
     expect(prepare(serializeBackup(DEFAULT_SETTINGS, sessions)).kind).toBe('backup');
     expect(prepare('{"other": true}')).toMatchObject({ kind: 'unknown' });
-    expect(prepare('Date,Buy In,Cash Out\n01/02/2024,100,200\n')).toMatchObject({
-      kind: 'unknown', headers: ['Date', 'Buy In', 'Cash Out'],
-    });
+    expect(prepare('Date,Buy In,Cash Out\n01/02/2024,100,200\n')).toMatchObject({ kind: 'unmapped' });
+    expect(prepare('just one line of text\nand another\n')).toMatchObject({ kind: 'unknown' });
   });
 
   test('archive path is safe and dated', () => {

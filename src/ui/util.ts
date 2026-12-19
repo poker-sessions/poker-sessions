@@ -56,4 +56,7 @@ export function recentBlinds(sessions: Session[], n = 6): Blinds[] {
   return out;
 }
 
-export const profitClass = (cents?: number) => (cents === undefined ? '' : cents > 0 ? 'pos' : cents < 0 ? 'neg' : '');
+/** Smaller text for long tile values, so "−€12,345.50" fits a third of a phone screen without cutting digits. */
+export const sizeClass = (text: string) => (text.length > 9 ? ' xlong' : text.length > 6 ? ' long' : '');
+
+export const profitClass =(cents?: number) => (cents === undefined ? '' : cents > 0 ? 'pos' : cents < 0 ? 'neg' : '');

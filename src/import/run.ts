@@ -11,7 +11,19 @@ import { detectDateOrder, parseTable, type DateOrder, type Table } from './parse
 export type Prepared =
   | { kind: 'backup'; backup: BackupFile }
   | { kind: 'table'; table: Table; importer: Importer; dateOrder: DateOrder | 'ambiguous'; needsCurrency: boolean }
+  | { kind: 'unmapped'; table: Table } // a CSV no importer knows: the user matches its columns
   | { kind: 'unknown'; headers: string[]; reason: string };
+
+/** A table plus the importer to read it with. */
+export function withImporter(table: Table, importer: Importer): Extract<Prepared, { kind: 'table' }> {
+  return {
+    kind: 'table',
+    table,
+    importer,
+    dateOrder: detectDateOrder(importer.dateSamples(table)),
+    needsCurrency: importer.needsCurrency(table),
+  };
+}
 
 /** Works out what a file is. */
 export function prepare(text: string): Prepared {
@@ -24,15 +36,9 @@ export function prepare(text: string): Prepared {
   }
   const table = parseTable(text);
   if (!table.headers.length || !table.rows.length) return { kind: 'unknown', headers: table.headers, reason: 'The file has no data rows.' };
+  if (table.headers.length < 2) return { kind: 'unknown', headers: table.headers, reason: 'This does not look like a table of sessions.' };
   const importer = detect(table);
-  if (!importer) return { kind: 'unknown', headers: table.headers, reason: 'This format is not recognised yet.' };
-  return {
-    kind: 'table',
-    table,
-    importer,
-    dateOrder: detectDateOrder(importer.dateSamples(table)),
-    needsCurrency: importer.needsCurrency(table),
-  };
+  return importer ? withImporter(table, importer) : { kind: 'unmapped', table };
 }
 
 export interface Summary {

@@ -155,6 +155,26 @@ try {
   await click('Import 2 sessions');
   await waitFor(`!!document.querySelector('.good-card')`, 'import done');
   check((await text('.good-card')).includes('Imported 2 sessions'), 'import confirmation');
+
+  // A format the app does not know: the user matches columns (here the guesses are right) and imports.
+  const foreign = join(out, 'bankroll-export.csv');
+  writeFileSync(foreign, [
+    'Date;Start Time;End Time;Location;Game;Stakes;Buy In (€);Cash Out (€);Notes',
+    "13/02/2025;20:00;01:30;Casino A;No Limit Hold'em;1/3/6;300;1.250,50;good game",
+    '14/02/2025;19:00;23:00;Casino A;Pot Limit Omaha;2/5;1000;0;',
+  ].join('\n'));
+  const node2 = await send('script.evaluate', {
+    expression: `document.querySelector('.file-input')`, target: { context }, awaitPromise: false, resultOwnership: 'root',
+  });
+  await send('input.setFiles', { context, element: { sharedId: node2.result.sharedId }, files: [foreign] });
+  await waitFor(`[...document.querySelectorAll('h2')].some((h) => h.textContent === 'Match the columns')`, 'column matching');
+  await waitFor(`!!document.querySelector('.tiles')`, 'preview after matching');
+  check((await text('.tiles .tile-value')) === '2', 'matched preview shows 2 sessions');
+  check(await ev(`[...document.querySelectorAll('.tile')].some((t) => t.textContent.includes('Profit EUR') && t.textContent.includes('49'))`),
+    'matched preview profit is -€49.50 (950.50 - 1000)');
+  await shot('10-match-columns');
+  await click('Import 2 sessions');
+  await waitFor(`!!document.querySelector('.good-card')`, 'matched import done');
 } catch (e) {
   problems.push('flow stopped: ' + e.message);
   await shot('99-failure').catch(() => {});

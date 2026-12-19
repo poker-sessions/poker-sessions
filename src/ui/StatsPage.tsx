@@ -5,7 +5,7 @@ import {
   bbPerHour, cumulative, currenciesUsed, finished, groupBy, perHour, stakesKey, totals, winRate, type Group,
 } from '../stats/stats';
 import type { AppState } from '../state';
-import { profitClass } from './util';
+import { profitClass, sizeClass } from './util';
 
 type Range = 'all' | 'year' | '12m' | '30d' | 'custom';
 const RANGES: [Range, string][] = [['all', 'All'], ['year', 'This year'], ['12m', '12 months'], ['30d', '30 days'], ['custom', 'Custom']];
@@ -89,7 +89,7 @@ function Tile({ label, value, cls = '' }: { label: string; value: string; cls?: 
   return (
     <div class="tile">
       <div class="tile-label">{label}</div>
-      <div class={'tile-value ' + cls}>{value}</div>
+      <div class={'tile-value ' + cls + sizeClass(value)}>{value}</div>
     </div>
   );
 }

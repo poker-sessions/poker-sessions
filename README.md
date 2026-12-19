@@ -39,9 +39,10 @@ other app before importing.
 
 | Source | Status |
 | --- | --- |
-| Poker Sessions CSV / JSON backup | supported |
-| Poker Manager (Android) | waiting for a sample export |
-| Poker Bankroll Tracker | waiting for a sample export |
+| Poker Sessions CSV / JSON backup | automatic |
+| Any other CSV | column matching: the app guesses which column is what; you check and adjust |
+| Poker Manager (Android) | via column matching (dedicated support once a sample export is available) |
+| Poker Bankroll Tracker | via column matching (dedicated support once a sample export is available) |
 
 ## Development
 

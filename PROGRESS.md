@@ -13,17 +13,25 @@
 - Phase 3 (infrastructure): `src/import/parse.ts` (CSV with delimiter guess + BOM, date order from the whole column,
   stakes `1/3` `NL 2-5` `1/3/6`, game names → NLHE/PLO), `importers.ts` (Importer interface, dedupe key, own-CSV
   importer as the template), `run.ts` (prepare → preview → apply, raw file queued to `imports/`), Import screen.
+- Phase 4 (column matching, done early because no samples exist yet): `src/import/mapped.ts`. Any CSV no importer
+  knows goes to "Match the columns": roles guessed from headers (date, start/end times, duration, location, game,
+  stakes or SB/BB/3rd, buy-in, cash-out, result, tips, currency, notes, cash/tournament type), source app guessed
+  from the file name (Poker Manager / Poker Bankroll Tracker / Other). Handles separate time columns, past-midnight
+  ends, durations (h:mm, 4h 30m, minutes vs hours), result-only files, stakes inside the game column, currency
+  from header / cells / column, tournament rows skipped. Then the normal preview.
 - Visual check: `scripts/screenshots.mjs` drives headless **Firefox** (Chromium can't load local pages on this
-  machine) at 390 px: live flow, rebuy, end, stats, settings, and a real file import. 97 unit tests.
+  machine) at 390 px: live flow, rebuy, end, stats, settings, own-CSV import, and a column-matched European CSV.
+  116 unit tests.
 
 ## Next
-- Poker Manager and Poker Bankroll Tracker importers: add one `Importer` each in `src/import/importers.ts`,
-  built from the user's sample files (real files in `fixtures/private/`, anonymized snippets in `fixtures/`).
+- When samples arrive: check the column guesses on the real Poker Manager / Poker Bankroll Tracker exports (real files
+  in `fixtures/private/`, anonymized snippets in `fixtures/`); add synonyms or a dedicated `Importer` if needed.
   Acceptance: session count and total profit equal what the source app shows.
-- Phase 0 remote part: create repos, enable Pages, first deploy, install on the iPhone; then a real backup test.
-- Phase 4: generic column-mapping importer; UX fixes after first real sessions.
+- UX fixes after the first real sessions on the phone.
 
 ## Waiting on the user
-- OK to create the GitHub repos `poker-sessions` (public) and `poker-sessions-data` (private), and turn on Pages.
-  `gh` is in the flake; it needs `gh auth login` first.
-- Sample exports from Poker Manager and Poker Bankroll Tracker, with the totals each app shows.
+- **The user pushes to GitHub themselves, later (decided 2026-12-19). Keep everything local: don't create repos or push.**
+  When they do: public repo named `poker-sessions` (the `BASE` path in `vite.config.ts` assumes that name),
+  Settings → Pages → Source: GitHub Actions, and a private `poker-sessions-data` repo for the backup (README has the
+  token steps). The backup has not yet run against real GitHub.
+- Sample exports from Poker Manager and Poker Bankroll Tracker (none yet), with the totals each app shows.
