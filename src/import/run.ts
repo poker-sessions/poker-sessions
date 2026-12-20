@@ -5,8 +5,9 @@ import { toLocalIso } from '../model/time';
 import { saveSessions, updateSettings } from '../state';
 import { merge } from '../sync/merge';
 import { queueUpload } from '../sync/sync';
-import { detect, splitNew, type ImportOptions, type ImportResult, type Importer } from './importers';
-import { detectDateOrder, parseTable, type DateOrder, type Table } from './parse';
+import { splitNew, type ImportOptions, type ImportResult, type Importer } from './importers';
+import { detect } from './registry';
+import { detectDateOrder, parseTable, sessionSection, type DateOrder, type Table } from './parse';
 
 export type Prepared =
   | { kind: 'backup'; backup: BackupFile }
@@ -34,7 +35,8 @@ export function prepare(text: string): Prepared {
       return { kind: 'unknown', headers: [], reason: 'This JSON file is not a Poker Sessions backup.' };
     }
   }
-  const table = parseTable(text);
+  const section = sessionSection(text);
+  const table = parseTable(section.text, section.firstLine);
   if (!table.headers.length || !table.rows.length) return { kind: 'unknown', headers: table.headers, reason: 'The file has no data rows.' };
   if (table.headers.length < 2) return { kind: 'unknown', headers: table.headers, reason: 'This does not look like a table of sessions.' };
   const importer = detect(table);

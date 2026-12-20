@@ -1,10 +1,10 @@
-// Importers: one per source app. Each maps an export's columns onto Session.
-// Poker Manager and Poker Bankroll Tracker are added here once their sample exports are available.
+// Importer interface, dedupe keys, and the importer for this app's own CSV export.
+// Poker Manager and Poker Bankroll Tracker are in apps.ts; the list the app checks is in registry.ts.
 import { CSV_FIELDS } from '../export';
 import { parseMoney } from '../model/money';
 import { totalBuyIn, type Session, type SourceApp } from '../model/session';
 import { toLocalIso } from '../model/time';
-import { column, normalizeGame, parseDateTime, parseStakes, type DateOrder, type Table } from './parse';
+import { column, lineOf, normalizeGame, parseDateTime, parseStakes, type DateOrder, type Table } from './parse';
 
 export interface ImportOptions {
   dateOrder: DateOrder;
@@ -62,7 +62,7 @@ export function importedSession(app: SourceApp, fields: Omit<Session, 'id' | 'so
 
 // ---- This app's own CSV export (round trip; also a template for the other importers)
 
-const ownCsv: Importer = {
+export const ownCsv: Importer = {
   id: 'csv',
   label: 'Poker Sessions CSV',
   sniff: (t) => (['id', 'start', 'buy_ins', 'cash_out', 'currency'].every((h) => column(t.headers, h) >= 0) ? 1 : 0),
@@ -73,7 +73,7 @@ const ownCsv: Importer = {
     const get = (r: string[], f: string) => (c[f] >= 0 ? (r[c[f]] ?? '').trim() : '');
     const out: ImportResult = { sessions: [], skipped: [], warnings: [] };
     t.rows.forEach((r, i) => {
-      const line = i + 2;
+      const line = lineOf(t, i);
       const start = parseDateTime(get(r, 'start'), o.dateOrder);
       const end = parseDateTime(get(r, 'end'), o.dateOrder);
       const cashOut = parseMoney(get(r, 'cash_out'));
@@ -100,16 +100,3 @@ const ownCsv: Importer = {
     return out;
   },
 };
-
-export const IMPORTERS: Importer[] = [ownCsv];
-
-/** The importer most sure about this table, or null. */
-export function detect(t: Table): Importer | null {
-  let best: Importer | null = null;
-  let score = 0.5;
-  for (const imp of IMPORTERS) {
-    const s = imp.sniff(t);
-    if (s > score) [best, score] = [imp, s];
-  }
-  return best;
-}

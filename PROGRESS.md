@@ -21,17 +21,26 @@
   from header / cells / column, tournament rows skipped. Then the normal preview.
 - Visual check: `scripts/screenshots.mjs` drives headless **Firefox** (Chromium can't load local pages on this
   machine) at 390 px: live flow, rebuy, end, stats, settings, own-CSV import, and a column-matched European CSV.
-  116 unit tests.
+  With a sessions.json as third argument it loads that into a fresh browser and prints the stats per currency.
+- 2026-12-20, real exports: dedicated importers in `src/import/apps.ts` (registry in `registry.ts`).
+  - Poker Manager: sectioned file (`=== Games ===`, Notes, Bankroll...). Its Currency column is one app-wide setting; the
+    currency comes from the blinds' symbol, then the same location, then the column. Profit column ignored where it
+    disagrees, with a warning. Paused time ignored (it can exceed the session's length).
+  - Poker Bankroll Tracker: title line skipped; times are local (checked against chip-graph timestamps); rebuys split
+    when even; expenses kept; the "notes" column holds rebuy markers, not notes.
+  - `scripts/import-files.mjs` imports exports into a data folder with the app's code (Vite `runnerImport`).
+  - **The user's data: `~/code/poker-sessions-data`** (local git repo, private): both exports imported, tournaments
+    skipped, no overlap between the two apps. Totals: run `scripts/screenshots.mjs` with its sessions.json. Loaded
+    into the app through Import → Merge: every session listed, stats match.
+  - Tests: made-up rows in both layouts (`fixtures/*.csv`, `tests/apps.test.ts`); `tests/private.test.ts` checks
+    the real files in `fixtures/private/` when present. 125 tests.
 
 ## Next
-- When samples arrive: check the column guesses on the real Poker Manager / Poker Bankroll Tracker exports (real files
-  in `fixtures/private/`, anonymized snippets in `fixtures/`); add synonyms or a dedicated `Importer` if needed.
-  Acceptance: session count and total profit equal what the source app shows.
-- UX fixes after the first real sessions on the phone.
+- UX fixes after the first real sessions on the phone. Possible: merge location names that differ between the apps; a clearer label than "?" for unknown stakes.
 
 ## Waiting on the user
 - **The user pushes to GitHub themselves, later (decided 2026-12-19). Keep everything local: don't create repos or push.**
   When they do: public repo named `poker-sessions` (the `BASE` path in `vite.config.ts` assumes that name),
-  Settings → Pages → Source: GitHub Actions, and a private `poker-sessions-data` repo for the backup (README has the
-  token steps). The backup has not yet run against real GitHub.
-- Sample exports from Poker Manager and Poker Bankroll Tracker (none yet), with the totals each app shows.
+  Settings → Pages → Source: GitHub Actions, and a **private** `poker-sessions-data` repo: push the local
+  `~/code/poker-sessions-data` there (README has the token steps). The backup has not yet run against real GitHub.
+- The totals Poker Manager and PBT show, to compare with the import (not given yet).

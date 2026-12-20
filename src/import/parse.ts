@@ -7,16 +7,39 @@ export interface Table {
   headers: string[];
   rows: string[][];
   delimiter: string;
+  firstLine: number; // file line of the header row, so skipped rows can be reported by file line
 }
 
 /** CSV/TSV text → table. Strips the byte-order mark; guesses the delimiter (",", ";" in European locales, tab, "|"). */
-export function parseTable(text: string): Table {
+export function parseTable(text: string, firstLine = 1): Table {
   const r = Papa.parse<string[]>(text.replace(/^﻿/, ''), {
     delimitersToGuess: [',', ';', '\t', '|'],
     skipEmptyLines: 'greedy',
   });
-  const [headers = [], ...rows] = r.data;
-  return { headers: headers.map((h) => h.trim()), rows, delimiter: r.meta.delimiter };
+  // Skip title lines above the header, like Poker Bankroll Tracker's "---PBT Bankroll Export---".
+  let skip = 0;
+  while (skip < r.data.length - 1 && r.data[skip].filter((c) => c.trim()).length < 2) skip++;
+  const [headers = [], ...rows] = r.data.slice(skip);
+  return { headers: headers.map((h) => h.trim()), rows, delimiter: r.meta.delimiter, firstLine: firstLine + skip };
+}
+
+/** File line of a table row (approximate when earlier cells span several lines). */
+export const lineOf = (t: Table, rowIndex: number) => t.firstLine + 1 + rowIndex;
+
+/**
+ * Some exports hold several tables, each after a line like "=== Games ===" (then Notes, Bankroll...).
+ * Returns the sessions table (a section named Games or Sessions, else the first) and the file line it starts on.
+ */
+export function sessionSection(text: string): { text: string; firstLine: number } {
+  const lines = text.replace(/^﻿/, '').split(/\r?\n/);
+  const heads = lines.flatMap((l, i) => {
+    const m = /^=== *(.+?) *===\s*$/.exec(l);
+    return m ? [{ name: m[1], at: i }] : [];
+  });
+  if (!heads.length) return { text, firstLine: 1 };
+  const pick = heads.find((h) => /game|session/i.test(h.name)) ?? heads[0];
+  const next = heads.find((h) => h.at > pick.at);
+  return { text: lines.slice(pick.at + 1, next?.at).join('\n'), firstLine: pick.at + 2 };
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');

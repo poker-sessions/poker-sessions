@@ -7,9 +7,11 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const [base, outArg] = process.argv.slice(2);
+// With a third argument (a sessions.json backup), it loads that file into a fresh browser through Import →
+// "Merge into this phone" instead, and prints and screenshots the session list and the stats per currency.
+const [base, outArg, backupFile] = process.argv.slice(2);
 if (!base || !outArg) {
-  console.error('usage: node scripts/screenshots.mjs <base-url> <out-dir>');
+  console.error('usage: node scripts/screenshots.mjs <base-url> <out-dir> [sessions.json]');
   process.exit(2);
 }
 const out = resolve(outArg);
@@ -72,9 +74,10 @@ async function waitFor(expr, what, ms = 8000) {
   for (const end = Date.now() + ms; Date.now() < end; await sleep(100)) if (await ev(expr)) return;
   throw new Error('timed out waiting for ' + what);
 }
-async function shot(name) {
+/** origin 'document' = the whole page; 'viewport' = one screen (for very long pages). */
+async function shot(name, origin = 'document') {
   await sleep(300);
-  const { data } = await send('browsingContext.captureScreenshot', { context, origin: 'document' });
+  const { data } = await send('browsingContext.captureScreenshot', { context, origin });
   writeFileSync(join(out, name + '.png'), Buffer.from(data, 'base64'));
   console.log('saved', name + '.png');
 }
@@ -103,7 +106,42 @@ function check(cond, msg) {
   if (!cond) problems.push('check failed: ' + msg);
 }
 
+async function setFile(path) {
+  const node = await send('script.evaluate', {
+    expression: `document.querySelector('.file-input')`, target: { context }, awaitPromise: false, resultOwnership: 'root',
+  });
+  await send('input.setFiles', { context, element: { sharedId: node.result.sharedId }, files: [resolve(path)] });
+}
+
+async function realData() {
+  await send('browsingContext.navigate', { context, url: base + '#/import', wait: 'complete' });
+  await waitFor(`!!document.querySelector('.file-input')`, 'import page');
+  await setFile(backupFile);
+  await waitFor(`[...document.querySelectorAll('h2')].some((h) => h.textContent === 'Backup file')`, 'backup file card');
+  await click('Merge into this phone');
+  await waitFor(`!!document.querySelector('.good-card')`, 'merge done', 20_000);
+  console.log((await text('.good-card')).trim());
+  await route('#/');
+  await waitFor(`document.querySelectorAll('.list .row').length > 10`, 'session list');
+  console.log('session rows listed:', await ev(`document.querySelectorAll('.list .row').length`));
+  await shot('real-01-sessions', 'viewport');
+  await route('#/stats');
+  await waitFor(`!!document.querySelector('.tiles')`, 'stats');
+  const currencies = JSON.parse(await ev(`JSON.stringify([...document.querySelector('.seg').querySelectorAll('button')].map((b) => b.textContent))`));
+  for (const cur of currencies) {
+    await click(cur);
+    await sleep(300);
+    const tiles = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.tile')].map((t) => t.querySelector('.tile-label').textContent + ' ' + t.querySelector('.tile-value').textContent))`));
+    console.log(cur + ':', tiles.join(' | '));
+    await shot(`real-02-stats-${cur}`);
+  }
+}
+
 try {
+  if (backupFile) {
+    await realData();
+    throw 'done'; // skip the demo flow
+  }
   await send('browsingContext.navigate', { context, url: base + '?demo#/', wait: 'complete' });
   await waitFor(`document.querySelectorAll('.list .row').length > 10`, 'demo sessions');
   await shot('01-sessions');
@@ -176,8 +214,10 @@ try {
   await click('Import 2 sessions');
   await waitFor(`!!document.querySelector('.good-card')`, 'matched import done');
 } catch (e) {
-  problems.push('flow stopped: ' + e.message);
-  await shot('99-failure').catch(() => {});
+  if (e !== 'done') {
+    problems.push('flow stopped: ' + e.message);
+    await shot('99-failure').catch(() => {});
+  }
 } finally {
   await send('session.end').catch(() => {});
   ws.close();

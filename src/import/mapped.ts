@@ -5,7 +5,7 @@ import type { SourceApp } from '../model/session';
 import { knownCurrencyCodes } from '../model/settings';
 import { toLocalIso } from '../model/time';
 import { importedSession, type ImportResult, type Importer } from './importers';
-import { normalizeGame, parseDateTime, parseStakes, type Table } from './parse';
+import { lineOf, normalizeGame, parseDateTime, parseStakes, type Table } from './parse';
 
 export type Role =
   | 'start' | 'startTime' | 'end' | 'endTime' | 'duration' | 'breakMinutes'
@@ -160,7 +160,7 @@ export function mappedImporter(m: Mapping, app: SourceApp, label: string, t: Tab
       const out: ImportResult = { sessions: [], skipped: [], warnings: [] };
       let rebuilt = 0, assumedNlhe = 0;
       tt.rows.forEach((r, i) => {
-        const line = i + 2;
+        const line = lineOf(tt, i);
         const kind = get(r, 'kind');
         const rawGame = get(r, 'game');
         if (TOURNAMENT.test(kind) || TOURNAMENT.test(rawGame)) return out.skipped.push({ row: line, reason: 'tournament (cash games only)' });

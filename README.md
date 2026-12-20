@@ -39,10 +39,16 @@ other app before importing.
 
 | Source | Status |
 | --- | --- |
+| Poker Manager (Android) | automatic. Currency comes from the blinds (€2/€2, $1/$2), because the file's Currency column is one app-wide setting |
+| Poker Bankroll Tracker | automatic (the "PBT-Bankroll-Export-….csv" file) |
 | Poker Sessions CSV / JSON backup | automatic |
 | Any other CSV | column matching: the app guesses which column is what; you check and adjust |
-| Poker Manager (Android) | via column matching (dedicated support once a sample export is available) |
-| Poker Bankroll Tracker | via column matching (dedicated support once a sample export is available) |
+
+From the computer, exports can also go straight into a copy of the data repo, with the same code the app uses:
+
+```sh
+nix develop -c node scripts/import-files.mjs ~/code/poker-sessions-data export.csv [more.csv ...]
+```
 
 ## Development
 
