@@ -127,6 +127,16 @@ export async function deleteSession(s: Session): Promise<void> {
   await saveSession({ ...s, deleted: true }, `Delete: ${describeSession(s)}`);
 }
 
+/** Renames a location in every session. Naming an existing location merges the two. Import keys stay, so re-imports still match. */
+export async function renameLocation(from: string, to: string): Promise<number> {
+  const affected = state.sessions.filter((s) => s.location === from && !s.deleted);
+  if (!affected.length || !to || to === from) return 0;
+  const n = affected.length;
+  await saveSessions(affected.map((s) => ({ ...s, location: to })), `Rename location ${from} to ${to} in ${n} session${n > 1 ? 's' : ''}`);
+  if (state.lastUsed?.location === from) await setLastUsed({ ...state.lastUsed, location: to });
+  return n;
+}
+
 export async function updateSettings(next: Settings, message = 'Settings'): Promise<void> {
   const settings = { ...next, updatedAt: nowIso() };
   await db.setKv('settings', settings);

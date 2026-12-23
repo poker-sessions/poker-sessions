@@ -133,6 +133,8 @@ async function realData() {
     await sleep(300);
     const tiles = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.tile')].map((t) => t.querySelector('.tile-label').textContent + ' ' + t.querySelector('.tile-value').textContent))`));
     console.log(cur + ':', tiles.join(' | '));
+    await ev(`(document.querySelectorAll('details.card').forEach((d) => (d.open = true)), true)`);
+    check(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${cur} stats fit the screen width`);
     await shot(`real-02-stats-${cur}`);
   }
 }
@@ -174,6 +176,21 @@ try {
   await route('#/settings');
   await waitFor(`!!document.querySelector('.card')`, 'settings');
   await shot('08-settings');
+
+  // Merge one location into another by renaming it.
+  const locs = () => ev(`[...document.querySelectorAll('.locations .row-main')].map((x) => x.textContent).join(' | ')`);
+  await ev(`(window.confirm = () => true, document.querySelector('.locations').open = true)`);
+  const before = await locs();
+  await ev(`(document.querySelector('[aria-label="Rename Club 52"]').click(), true)`);
+  await waitFor(`!!document.querySelector('.locations form input')`, 'location rename field');
+  await ev(`(() => { const i = document.querySelector('.locations form input'); i.value = 'card room nord'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await waitFor(`document.querySelector('.locations form .btn.primary')?.textContent === 'Merge'`, 'merge button');
+  await shot('08b-locations');
+  await click('Merge');
+  await waitFor(`!document.querySelector('.locations form')`, 'merge finished');
+  const after = await locs();
+  console.log('locations:', before, '->', after);
+  check(before.includes('Club 52') && !after.includes('Club 52') && after.includes('Card Room Nord'), 'locations merged');
 
   // Import a small CSV in this app's own export format through the real file input.
   const csv = join(out, 'import-sample.csv');

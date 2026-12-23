@@ -69,8 +69,9 @@ export function formatStakes(b?: Blinds): string {
   return parts.map(formatBlind).join('/');
 }
 
-/** "1/3 NLHE" */
-export const stakesLabel = (s: Pick<Session, 'blinds' | 'game'>) => `${formatStakes(s.blinds)} ${s.game}`.trim();
+/** "1/3 NLHE", or "NLHE, stakes unknown" for imported rows without readable stakes. */
+export const stakesLabel = (s: Pick<Session, 'blinds' | 'game'>) =>
+  s.blinds ? `${formatStakes(s.blinds)} ${s.game}`.trim() : `${s.game}, stakes unknown`;
 
 export const sameBlinds = (a?: Blinds, b?: Blinds) =>
   !!a && !!b && a.sb === b.sb && a.bb === b.bb && (a.third ?? 0) === (b.third ?? 0);

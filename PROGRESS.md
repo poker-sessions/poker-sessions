@@ -34,9 +34,13 @@
     into the app through Import → Merge: every session listed, stats match.
   - Tests: made-up rows in both layouts (`fixtures/*.csv`, `tests/apps.test.ts`); `tests/private.test.ts` checks
     the real files in `fixtures/private/` when present. 125 tests.
+- 2026-12-24: Settings → Locations: rename a location in every session, or merge two names by renaming one to the
+  other (`src/model/locations.ts`, `renameLocation` in `state.ts`; import keys stay, so re-imports still match).
+  Unknown stakes read "NLHE, stakes unknown". Amounts in the stats tables no longer wrap after the sign. 128 tests.
 
 ## Next
-- UX fixes after the first real sessions on the phone. Possible: merge location names that differ between the apps; a clearer label than "?" for unknown stakes.
+- UX fixes after the first real sessions on the phone.
+- Possible: a new export from the other app brings back a location's old name (no alias list); rename it again.
 
 ## Waiting on the user
 - **The user pushes to GitHub themselves, later (decided 2026-12-19). Keep everything local: don't create repos or push.**

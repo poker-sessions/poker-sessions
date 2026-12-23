@@ -8,6 +8,7 @@ works offline and keeps its data on the phone. Every save is also committed to a
 - Currencies: EUR (default), USD, GBP, plus any others you add. Stats are kept per currency.
 - Stats: profit, per hour, bb/hour, winning %, breakdowns by stakes, location, game, month and year, profit chart.
 - Import from other apps (preview first, duplicates skipped). Export to CSV or JSON.
+- Rename or merge locations (Settings → Locations), for example when two apps used different names for one place.
 
 ## Install on the iPhone
 

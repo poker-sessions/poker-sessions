@@ -1,8 +1,9 @@
 import { useState } from 'preact/hooks';
 import { formatMoney } from '../model/money';
+import { stakesLabel } from '../model/session';
 import { monthKey, monthLabel, yearKey } from '../model/time';
 import {
-  bbPerHour, cumulative, currenciesUsed, finished, groupBy, perHour, stakesKey, totals, winRate, type Group,
+  bbPerHour, cumulative, currenciesUsed, finished, groupBy, perHour, totals, winRate, type Group,
 } from '../stats/stats';
 import type { AppState } from '../state';
 import { profitClass, sizeClass } from './util';
@@ -74,7 +75,7 @@ export function StatsPage({ st }: { st: AppState }) {
 
           <ProfitChart points={cumulative(list).map((p) => p.total)} currency={currency} />
 
-          <Breakdown title="By stakes" currency={currency} groups={groupBy(list, stakesKey).sort((a, b) => b.totals.sessions - a.totals.sessions)} open />
+          <Breakdown title="By stakes" currency={currency} groups={groupBy(list, stakesLabel).sort((a, b) => b.totals.sessions - a.totals.sessions)} open />
           <Breakdown title="By location" currency={currency} groups={groupBy(list, (s) => s.location || 'Unknown').sort((a, b) => b.totals.sessions - a.totals.sessions)} />
           <Breakdown title="By game" currency={currency} groups={groupBy(list, (s) => s.game).sort((a, b) => b.totals.sessions - a.totals.sessions)} />
           <Breakdown title="By year" currency={currency} groups={groupBy(list, (s) => yearKey(s.start)).sort((a, b) => b.key.localeCompare(a.key))} />

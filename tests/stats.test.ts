@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { bbPerHour, cumulative, currenciesUsed, finished, groupBy, perHour, stakesKey, totals, winRate } from '../src/stats/stats';
+import { bbPerHour, cumulative, currenciesUsed, finished, groupBy, perHour, totals, winRate } from '../src/stats/stats';
+import { stakesLabel } from '../src/model/session';
 import { mk } from './helpers';
 
 const a = mk(); // 1/3, 4h, +400
@@ -31,7 +32,7 @@ test('totals, per hour, bb/hr in the big blind (not the third blind)', () => {
 });
 
 test('groupBy stakes', () => {
-  const g = groupBy([a, b], stakesKey);
+  const g = groupBy([a, b], stakesLabel);
   expect(g.map((x) => x.key).sort()).toEqual(['1/2/5 NLHE', '1/3 NLHE']);
 });
 

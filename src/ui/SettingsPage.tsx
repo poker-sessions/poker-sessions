@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { backupJson, sessionsCsv, shareFile } from '../export';
+import { locationCounts, mergeTarget } from '../model/locations';
 import { visibleCurrencies, withCurrency, withGame } from '../model/settings';
-import { saveSessions, updateSettings, type AppState } from '../state';
+import { renameLocation, saveSessions, updateSettings, type AppState } from '../state';
 import { BackupSettings } from './Backup';
 import { CurrencyPicker, Field } from './fields';
 
@@ -63,6 +64,8 @@ export function SettingsPage({ st }: { st: AppState }) {
         <p class="hint">Shown in pickers: {visibleCurrencies(s).join(', ')}.</p>
       </section>
 
+      <LocationSettings st={st} />
+
       <section class="card stack">
         <h2>Export</h2>
         <div class="row-inline">
@@ -78,6 +81,57 @@ export function SettingsPage({ st }: { st: AppState }) {
       <StorageInfo />
       <p class="hint center">Poker Sessions {__APP_VERSION__}</p>
     </div>
+  );
+}
+
+const plural = (n: number) => `${n} session${n === 1 ? '' : 's'}`;
+
+/** Rename a location everywhere, or merge two names for the same place by renaming one to the other. */
+function LocationSettings({ st }: { st: AppState }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [text, setText] = useState('');
+  const all = locationCounts(st.sessions);
+  if (!all.length) return null;
+  const target = editing === null ? undefined : mergeTarget(all, editing, text);
+
+  async function save(from: string, count: number) {
+    const to = target?.name ?? text.trim();
+    if (!to) return;
+    if (target && !confirm(`Move ${plural(count)} from ${from} to ${to}? This cannot be undone in the app.`)) return;
+    await renameLocation(from, to);
+    setEditing(null);
+  }
+
+  return (
+    <details class="card locations">
+      <summary>Locations ({all.length})</summary>
+      <p class="hint">Same place under two names? Rename one to the other to merge them.</p>
+      <datalist id="location-names">
+        {all.filter((l) => l.name !== editing).map((l) => <option key={l.name} value={l.name} />)}
+      </datalist>
+      <ul class="list">
+        {all.map(({ name, sessions }) => (
+          <li key={name} class="row">
+            {editing === name ? (
+              <form class="grow stack" onSubmit={(e) => { e.preventDefault(); save(name, sessions); }}>
+                <div class="row-inline">
+                  <input class="input" autoFocus aria-label={`New name for ${name}`} list="location-names" value={text}
+                    onInput={(e) => setText(e.currentTarget.value)} />
+                  <button class="btn small primary" type="submit" disabled={!text.trim()}>{target ? 'Merge' : 'Save'}</button>
+                  <button class="btn small" type="button" onClick={() => setEditing(null)}>Cancel</button>
+                </div>
+                {target && <p class="hint">Merges with {target.name} ({plural(target.sessions)}).</p>}
+              </form>
+            ) : (
+              <>
+                <span class="row-main">{name} <span class="muted">· {sessions}</span></span>
+                <button class="link" aria-label={`Rename ${name}`} onClick={() => { setEditing(name); setText(name); }}>Rename</button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

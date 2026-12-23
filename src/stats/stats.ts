@@ -1,4 +1,4 @@
-import { durationMinutes, formatStakes, profit, type Blinds, type Session } from '../model/session';
+import { durationMinutes, profit, type Blinds, type Session } from '../model/session';
 
 /** The blind that bb/hr is measured in. The big blind, even when a third blind is present. */
 export const rateBlind = (b: Blinds) => b.bb;
@@ -66,8 +66,6 @@ export function groupBy(sessions: Session[], keyOf: (s: Session) => string): Gro
   }
   return [...map].map(([key, list]) => ({ key, totals: totals(list) }));
 }
-
-export const stakesKey = (s: Session) => `${formatStakes(s.blinds)} ${s.game}`;
 
 /** Running total after each session, in date order (for the chart). */
 export function cumulative(sessions: Session[]): { t: number; total: number }[] {

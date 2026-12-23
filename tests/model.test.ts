@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { amountToInput, formatMoney, parseMoney, plainSigned } from '../src/model/money';
-import { durationMinutes, formatStakes, profit, netProfit, validate } from '../src/model/session';
+import { durationMinutes, formatStakes, profit, netProfit, stakesLabel, validate } from '../src/model/session';
 import { DEFAULT_SETTINGS, mergeSettings, withCurrency, withGame } from '../src/model/settings';
 import { fromInputValue, formatDuration, toInputValue, toLocalIso } from '../src/model/time';
 import { parseBackup, serializeBackup } from '../src/model/backup';
@@ -61,6 +61,8 @@ describe('session', () => {
     expect(formatStakes({ sb: 50, bb: 100 })).toBe('0.5/1');
     expect(formatStakes({ sb: 25, bb: 50 })).toBe('0.25/0.5');
     expect(formatStakes(undefined)).toBe('?');
+    expect(stakesLabel({ blinds: { sb: 100, bb: 300 }, game: 'PLO' })).toBe('1/3 PLO');
+    expect(stakesLabel({ game: 'NLHE' })).toBe('NLHE, stakes unknown');
   });
   test('profit counts every rebuy', () => {
     const s = mk({
