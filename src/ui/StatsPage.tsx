@@ -36,7 +36,8 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
 
-  const list = finished(st.sessions, { currency, ...bounds(range, from, to) });
+  const byStakes = view === 'stakes'; // lists every currency
+  const list = finished(st.sessions, { currency: byStakes ? undefined : currency, ...bounds(range, from, to) });
   const t = totals(list);
   const ph = perHour(t);
   const bbh = bbPerHour(t);
@@ -46,10 +47,10 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
   return (
     <div class="stack">
       <nav class="seg">
-        <a class={view === 'stakes' ? '' : 'on'} href="#/stats">Overview</a>
-        <a class={view === 'stakes' ? 'on' : ''} href="#/stats/stakes">By stakes</a>
+        <a class={byStakes ? '' : 'on'} href="#/stats">Overview</a>
+        <a class={byStakes ? 'on' : ''} href="#/stats/stakes">By stakes</a>
       </nav>
-      {used.length > 1 && (
+      {!byStakes && used.length > 1 && (
         <div class="seg currencies">
           {used.map((c) => <button class={c === currency ? 'on' : ''} onClick={() => setCurrency(c)}>{c}</button>)}
         </div>
@@ -65,9 +66,9 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
       )}
 
       {!list.length ? (
-        <p class="empty">No finished {currency} sessions in this range.</p>
-      ) : view === 'stakes' ? (
-        <StakesTable list={list} currency={currency} handsPerHour={st.settings.handsPerHour} />
+        <p class="empty">No finished {byStakes ? '' : currency} sessions in this range.</p>
+      ) : byStakes ? (
+        <StakesTable list={list} handsPerHour={st.settings.handsPerHour} />
       ) : (
         <>
           <div class="tiles">

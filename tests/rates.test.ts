@@ -1,0 +1,78 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { addDays, missingRange, rateOn, type RateCache } from '../src/rates/rates';
+import { refreshRates } from '../src/rates/refresh';
+import { getState, loadState, saveSessions } from '../src/state';
+import { mk } from './helpers';
+
+const reply = (rows: [string, string, number][]) =>
+  new Response(JSON.stringify(rows.map(([date, quote, rate]) => ({ date, base: 'EUR', quote, rate }))));
+afterEach(() => vi.unstubAllGlobals());
+
+describe('rateOn', () => {
+  const cache: RateCache = {
+    USD: { '2026-12-01': 1.25, '2026-12-02': 1.6 },
+    GBP: { '2026-12-01': 0.8 },
+  };
+  test('uses the rate of the day, in both directions and through the euro', () => {
+    expect(rateOn(cache, 'USD', 'EUR', '2026-12-01')).toBeCloseTo(0.8);
+    expect(rateOn(cache, 'USD', 'EUR', '2026-12-02')).toBeCloseTo(0.625);
+    expect(rateOn(cache, 'EUR', 'USD', '2026-12-01')).toBeCloseTo(1.25);
+    expect(rateOn(cache, 'USD', 'GBP', '2026-12-01')).toBeCloseTo(0.64);
+    expect(rateOn({}, 'CHF', 'CHF', '2026-12-01')).toBe(1);
+  });
+  test('a day without a rate uses the last earlier one, up to a week back, never a later one', () => {
+    expect(rateOn(cache, 'USD', 'EUR', '2026-12-03')).toBeCloseTo(0.625);
+    expect(rateOn(cache, 'USD', 'EUR', '2026-12-09')).toBeCloseTo(0.625);
+    expect(rateOn(cache, 'USD', 'EUR', '2026-12-10')).toBeUndefined();
+    expect(rateOn(cache, 'USD', 'EUR', '2026-11-30')).toBeUndefined();
+    expect(rateOn(cache, 'CHF', 'EUR', '2026-12-01')).toBeUndefined();
+  });
+});
+
+test('addDays crosses months and clock changes', () => {
+  expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  expect(addDays('2026-10-24', 2)).toBe('2026-10-26');
+});
+
+test('missingRange: 3 months at first, then only the days after the last cached one', () => {
+  expect(missingRange(undefined, '2026-09-24', '2026-12-24')).toEqual({ from: '2026-09-17', to: '2026-12-24' });
+  expect(missingRange({ '2026-09-20': 1.1, '2026-12-22': 1.1 }, '2026-09-24', '2026-12-24')).toEqual({ from: '2026-12-23', to: '2026-12-24' });
+  expect(missingRange({ '2026-09-20': 1.1, '2026-12-24': 1.1 }, '2026-09-24', '2026-12-24')).toBeNull();
+  expect(missingRange({ '2026-12-01': 1.1 }, '2026-09-24', '2026-12-24')).toEqual({ from: '2026-09-17', to: '2026-12-24' });
+});
+
+describe('refreshRates', () => {
+  const calls = () => vi.mocked(fetch).mock.calls.map(([u]) => String(u).split('?')[1]);
+  const day = (n: number) => new Date(2026, 11, n, 12);
+
+  test('offline: nothing is stored, and the next open tries again', async () => {
+    await loadState();
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
+    await refreshRates(day(22));
+    expect(getState().rates).toEqual({});
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => reply(u.includes('USD') ? [['2026-09-15', 'USD', 1.25], ['2026-12-21', 'USD', 1.6]] : [['2026-09-15', 'GBP', 0.8], ['2026-12-22', 'GBP', 0.8]])));
+    await refreshRates(day(22));
+    expect(calls()).toEqual(['from=2026-09-15&to=2026-12-22&base=EUR&quotes=USD', 'from=2026-09-15&to=2026-12-22&base=EUR&quotes=GBP']);
+  });
+
+  test('once a day while open; cached days survive a restart and are never fetched again', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => reply([])));
+    await refreshRates(day(22));
+    expect(calls()).toEqual([]);
+    const seq = getState().sync.seq;
+    await loadState(); // as after closing the app
+    expect(rateOn(getState().rates, 'USD', 'EUR', '2026-12-22')).toBeCloseTo(0.625); // the 21st: no rate yet on the 22nd
+    await refreshRates(day(23));
+    expect(calls()).toEqual(['from=2026-12-22&to=2026-12-23&base=EUR&quotes=USD', 'from=2026-12-23&to=2026-12-23&base=EUR&quotes=GBP']);
+    expect(getState().sync.seq).toBe(seq); // not a change to back up
+  });
+
+  test('a currency the source does not know leaves the others alone', async () => {
+    await saveSessions([mk({ currency: 'XXX', start: '2026-12-20T20:00:00+01:00' })], 'setup');
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => (u.includes('XXX') ? new Response('{}', { status: 422 }) : reply([['2026-12-24', u.slice(-3), 2]]))));
+    await refreshRates(day(24));
+    expect(getState().rates.USD['2026-12-24']).toBe(2);
+    expect(getState().rates.XXX).toBeUndefined();
+  });
+});

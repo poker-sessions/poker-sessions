@@ -155,9 +155,8 @@ textarea.input { resize: vertical; }
 .chart.plain { padding: 0; margin-top: 10px; }
 .chart.plain svg { height: 120px; }
 .trend { margin-bottom: 14px; }
-.trend-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
-.trend-head h2 { margin: 0; }
-.trend-head .seg button { min-height: 32px; padding: 0 12px; }
+.trend > .hint { margin-top: 10px; }
+.hint.warn { color: #f2c14e; }
 .trend-total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .trend-hourly { font-size: 1.2rem; }
 .trend-months { margin-top: 12px; }

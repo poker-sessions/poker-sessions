@@ -41,6 +41,11 @@
   card on the Sessions screen (`ui/ThreeMonths.tsx`: the 3 months up to today, plus last and current calendar month).
   Hands are not recorded: bb/100 = bb/hr at Settings → Hands per hour (synced, default 25, as in Poker Bankroll
   Tracker). `screenshots.mjs` now also fails when something is wider than its card. 133 tests.
+- 2026-12-24: the "Last 3 months" card adds up all currencies in the default one, each session at its own day's rate
+  (`src/rates/`, Frankfurter v2, stored against EUR in IndexedDB under `rates`, not backed up). Fetched when the app is
+  opened or brought back to the front, at most once a day while loaded; a cached day is never fetched again. **The user
+  wants no timers or background tasks.** Stats → By stakes lists every currency together, with €2/2 and £2/2 as separate
+  stakes and one total per currency. Checked on the production build (CSP) too. 141 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

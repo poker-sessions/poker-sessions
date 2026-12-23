@@ -4,6 +4,7 @@ import { plainSigned } from './model/money';
 import { profit, stakesLabel, touch, type Session } from './model/session';
 import { DEFAULT_SETTINGS, type LastUsed, type Settings } from './model/settings';
 import { nowIso } from './model/time';
+import type { RateCache } from './rates/rates';
 import type { SyncErrorKind } from './sync/github';
 
 export interface GithubConfig {
@@ -29,6 +30,7 @@ export interface AppState {
   github: GithubConfig | null;
   sync: SyncStatus;
   lastUsed: LastUsed | null;
+  rates: RateCache; // exchange rates, device only
 }
 
 const NO_SYNC: SyncStatus = { dirty: false, seq: 0, pending: 0, syncing: false };
@@ -40,6 +42,7 @@ let state: AppState = {
   github: null,
   sync: NO_SYNC,
   lastUsed: null,
+  rates: {},
 };
 const listeners = new Set<(s: AppState) => void>();
 
@@ -61,12 +64,13 @@ export function useAppState(): AppState {
 }
 
 export async function loadState(): Promise<void> {
-  const [sessions, settings, github, sync, lastUsed] = await Promise.all([
+  const [sessions, settings, github, sync, lastUsed, rates] = await Promise.all([
     db.allSessions(),
     db.getKv<Settings>('settings'),
     db.getKv<GithubConfig>('github'),
     db.getKv<SyncStatus>('sync'),
     db.getKv<LastUsed>('lastUsed'),
+    db.getKv<RateCache>('rates'),
   ]);
   set({
     loaded: true,
@@ -75,6 +79,7 @@ export async function loadState(): Promise<void> {
     github: github ?? null,
     sync: { ...NO_SYNC, ...sync, syncing: false },
     lastUsed: lastUsed ?? null,
+    rates: rates ?? {},
   });
 }
 
@@ -147,6 +152,13 @@ export async function updateSettings(next: Settings, message = 'Settings'): Prom
 export async function setLastUsed(lastUsed: LastUsed): Promise<void> {
   await db.setKv('lastUsed', lastUsed);
   set({ lastUsed });
+}
+
+/** Adds fetched exchange rates to the cache. Not a change to back up: they can always be fetched again. */
+export async function saveRates(currency: string, days: Record<string, number>): Promise<void> {
+  const rates = { ...state.rates, [currency]: { ...state.rates[currency], ...days } };
+  set({ rates });
+  await db.setKv('rates', rates);
 }
 
 export async function setGithub(github: GithubConfig | null): Promise<void> {

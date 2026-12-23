@@ -1,0 +1,52 @@
+// Daily exchange rates from Frankfurter (https://frankfurter.dev: free, no key, central bank reference rates), used
+// only to add up sessions in different currencies. Pure functions plus one fetch; refresh.ts runs it on app open.
+// A request holds a currency and a date range, never sessions or amounts.
+import type { Session } from '../model/session';
+
+const API = 'https://api.frankfurter.dev/v2/rates';
+/** Rates are stored against this currency; every other pair is worked out through it. */
+export const PIVOT = 'EUR';
+/** A day without its own rate (today, before it is published) uses the nearest earlier one, at most this many days back. */
+const LOOK_BACK = 7;
+
+/** Currency → day ("2026-12-18") → units of it for 1 EUR. Kept on the device; a cached day is never fetched again. */
+export type RateCache = Record<string, Record<string, number>>;
+
+export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86400_000).toISOString().slice(0, 10);
+
+/** The day a session started, at the table's wall clock. */
+export const sessionDay = (s: Pick<Session, 'start'>) => s.start.slice(0, 10);
+
+function perPivot(cache: RateCache, currency: string, day: string): number | undefined {
+  if (currency === PIVOT) return 1;
+  const days = cache[currency];
+  for (let i = 0; days && i <= LOOK_BACK; i++) {
+    const rate = days[addDays(day, -i)];
+    if (rate) return rate;
+  }
+  return undefined;
+}
+
+/** What 1 unit of `from` was worth in `to` that day, or undefined when the rate is not known (yet). */
+export function rateOn(cache: RateCache, from: string, to: string, day: string): number | undefined {
+  if (from === to) return 1;
+  const a = perPivot(cache, from, day), b = perPivot(cache, to, day);
+  return a && b ? b / a : undefined;
+}
+
+/** The days still to fetch so that everything from `start` to `today` is cached, or null when nothing is missing. */
+export function missingRange(days: Record<string, number> | undefined, start: string, today: string): { from: string; to: string } | null {
+  const have = Object.keys(days ?? {}).sort();
+  if (!have.length || have[0] > start) return { from: addDays(start, -LOOK_BACK), to: today };
+  const last = have[have.length - 1];
+  return last >= today ? null : { from: addDays(last, 1), to: today };
+}
+
+/** Throws when offline or when the currency is unknown. */
+export async function fetchRates(currency: string, range: { from: string; to: string }): Promise<Record<string, number>> {
+  const query = new URLSearchParams({ ...range, base: PIVOT, quotes: currency });
+  const r = await fetch(`${API}?${query}`, { signal: AbortSignal.timeout(15_000) });
+  if (!r.ok) throw new Error(`Exchange rates for ${currency}: HTTP ${r.status}`);
+  const rows = (await r.json()) as { date: string; quote: string; rate: number }[];
+  return Object.fromEntries(rows.filter((x) => x.quote === currency && x.rate > 0).map((x) => [x.date, x.rate]));
+}

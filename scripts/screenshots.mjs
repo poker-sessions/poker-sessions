@@ -128,11 +128,20 @@ async function realData() {
   await route('#/');
   await waitFor(`document.querySelectorAll('.list .row').length > 10`, 'session list');
   console.log('session rows listed:', await ev(`document.querySelectorAll('.list .row').length`));
-  for (const cur of JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.trend .seg button')].map((b) => b.textContent))`))) {
-    await ev(`([...document.querySelectorAll('.trend .seg button')].find((b) => b.textContent === '${cur}').click(), true)`);
-    await sleep(200);
-    console.log('last 3 months:', await ev(`[...document.querySelectorAll('.trend-total, .trend > .row-sub, .trend .tile')].map((e) => e.textContent).join(' | ')`));
-  }
+  // Needs the internet: the first open (above) fetched the exchange rates, later ones must use the cached ones.
+  const card = () => ev(`[...document.querySelectorAll('.trend-total, .trend > .row-sub, .trend .tile, .trend .hint')].map((e) => e.textContent).join(' | ')`);
+  const rateRequests = () => ev(`performance.getEntriesByType('resource').filter((e) => e.name.includes('frankfurter')).map((e) => e.name).join(' ')`);
+  await waitFor(`!!document.querySelector('.trend .hint') && !document.querySelector('.trend .hint.warn')`, 'exchange rates');
+  const first = await card();
+  console.log('last 3 months:', first, '\n  requests:', await rateRequests());
+  await send('browsingContext.reload', { context, wait: 'complete' });
+  await waitFor(`!!document.querySelector('.trend-total')`, 'the card after a reload');
+  await sleep(1500);
+  check((await card()) === first, 'the same totals after a reload');
+  const again = await rateRequests();
+  console.log('  requests after a reload:', again || 'none');
+  const today = new Date().toLocaleDateString('sv');
+  check(!again || again.split(' ').every((u) => u.includes(`from=${today}&`)), 'after a reload, at most today is asked for');
   await shot('real-01-sessions', 'viewport');
   await route('#/stats');
   await waitFor(`!!document.querySelector('.tiles')`, 'stats');
@@ -145,13 +154,12 @@ async function realData() {
     await ev(`(document.querySelectorAll('details.card').forEach((d) => (d.open = true)), true)`);
     check(await fits(), `${cur} stats fit the screen width`);
     await shot(`real-02-stats-${cur}`);
-    await click('By stakes');
-    await waitFor(`!!document.querySelector('.table.stakes')`, 'stakes table');
-    check(await fits(), `${cur} stakes fit the screen width`);
-    console.log(await ev(`[...document.querySelectorAll('.table.stakes tr')].map((r) => '  ' + [...r.children].map((c) => c.textContent).join(' | ')).join('\\n')`));
-    await shot(`real-03-stakes-${cur}`);
-    await click('Overview');
   }
+  await click('By stakes');
+  await waitFor(`!!document.querySelector('.table.stakes')`, 'stakes table');
+  check(await fits(), 'stakes fit the screen width');
+  console.log(await ev(`[...document.querySelectorAll('.table.stakes tr')].map((r) => '  ' + [...r.children].map((c) => c.textContent).join(' | ')).join('\\n')`));
+  await shot('real-03-stakes');
 }
 
 try {

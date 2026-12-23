@@ -7,14 +7,14 @@ import { VitePWA } from 'vite-plugin-pwa';
 const BASE = '/poker-sessions/';
 
 // Content Security Policy, added to the built page only (the dev server needs inline scripts and websockets).
-// Scripts come only from the app itself. Network access is limited to the GitHub API, so a stolen token
-// could not be sent anywhere else.
+// Scripts come only from the app itself. Network access is limited to the GitHub API (backup) and Frankfurter
+// (public exchange rates), so a stolen token could not be sent to a server of an attacker's choice.
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://api.github.com",
+  "connect-src 'self' https://api.github.com https://api.frankfurter.dev",
   "manifest-src 'self'",
   "worker-src 'self'",
   "object-src 'none'",

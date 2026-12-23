@@ -29,7 +29,7 @@ export function SettingsPage({ st }: { st: AppState }) {
       <BackupSettings st={st} />
       <section class="card stack">
         <h2>Defaults</h2>
-        <Field label="Default currency" hint="New sessions start in this currency.">
+        <Field label="Default currency" hint="New sessions start in this currency, and the last 3 months are added up in it.">
           <CurrencyPicker value={s.defaultCurrency} settings={s}
             onChange={(c) => updateSettings({ ...withCurrency(st.settings, c), defaultCurrency: c }, `Settings: default currency ${c}`)} />
         </Field>

@@ -14,21 +14,26 @@ export interface Totals {
 }
 
 export interface Filter {
-  currency: string;
+  currency?: string; // all currencies when missing
   from?: number; // ms, inclusive
   to?: number; // ms, exclusive
 }
 
+/** What a session's amounts are multiplied by, to add up different currencies. */
+export type RateOf = (s: Session) => number;
+const asIs: RateOf = () => 1;
+
 /** Finished, not deleted, in the currency and date range. */
 export function finished(sessions: Session[], f: Filter): Session[] {
   return sessions.filter((s) => {
-    if (s.deleted || s.cashOut === undefined || s.currency !== f.currency) return false;
+    if (s.deleted || s.cashOut === undefined || (f.currency && s.currency !== f.currency)) return false;
     const t = Date.parse(s.start);
     return (f.from === undefined || t >= f.from) && (f.to === undefined || t < f.to);
   });
 }
 
-export function totals(sessions: Session[]): Totals {
+/** Big blinds are never converted: they are a ratio within one session. */
+export function totals(sessions: Session[], rateOf: RateOf = asIs): Totals {
   const t: Totals = { sessions: 0, wins: 0, minutes: 0, profit: 0, expenses: 0, bbWon: 0, bbMinutes: 0 };
   for (const s of sessions) {
     const p = profit(s);
@@ -37,14 +42,16 @@ export function totals(sessions: Session[]): Totals {
     t.sessions++;
     if (p > 0) t.wins++;
     t.minutes += min;
-    t.profit += p;
-    t.expenses += s.expenses ?? 0;
+    t.profit += p * rateOf(s);
+    t.expenses += (s.expenses ?? 0) * rateOf(s);
     const bb = s.blinds && rateBlind(s.blinds);
     if (bb) {
       t.bbWon += p / bb;
       t.bbMinutes += min;
     }
   }
+  t.profit = Math.round(t.profit);
+  t.expenses = Math.round(t.expenses);
   return t;
 }
 
@@ -59,11 +66,14 @@ export function bbPer100(t: Totals, handsPerHour: number): number | undefined {
 export const winRate = (t: Totals) => (t.sessions ? t.wins / t.sessions : undefined);
 
 /** Totals for the calendar month `now` is in, and for the one before it. */
-export function calendarMonths(sessions: Session[], currency: string, now = new Date()): { start: Date; totals: Totals }[] {
+export function calendarMonths(
+  sessions: Session[],
+  { currency, now = new Date(), rateOf }: { currency?: string; now?: Date; rateOf?: RateOf } = {},
+): { start: Date; totals: Totals }[] {
   const first = (back: number) => new Date(now.getFullYear(), now.getMonth() - back, 1);
   return [1, 0].map((back) => ({
     start: first(back),
-    totals: totals(finished(sessions, { currency, from: first(back).getTime(), to: first(back - 1).getTime() })),
+    totals: totals(finished(sessions, { currency, from: first(back).getTime(), to: first(back - 1).getTime() }), rateOf),
   }));
 }
 
@@ -82,11 +92,11 @@ export function groupBy(sessions: Session[], keyOf: (s: Session) => string): Gro
 }
 
 /** Running total after each session, in date order (for the chart). */
-export function cumulative(sessions: Session[]): { t: number; total: number }[] {
+export function cumulative(sessions: Session[], rateOf: RateOf = asIs): { t: number; total: number }[] {
   let total = 0;
   return [...sessions]
     .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
-    .map((s) => ({ t: Date.parse(s.start), total: (total += profit(s) ?? 0) }));
+    .map((s) => ({ t: Date.parse(s.start), total: (total += (profit(s) ?? 0) * rateOf(s)) }));
 }
 
 /** Currencies with sessions, most used first. */

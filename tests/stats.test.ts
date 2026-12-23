@@ -48,9 +48,19 @@ test('calendarMonths: last month then this month, across a new year', () => {
     on('2027-01-01T00:00:00+01:00', 25000), // −50
     on('2027-01-02T20:00:00+01:00', 99900, { currency: 'USD' }),
   ];
-  const [last, current] = calendarMonths(list, 'EUR', new Date(2027, 0, 5));
+  const [last, current] = calendarMonths(list, { currency: 'EUR', now: new Date(2027, 0, 5) });
   expect([last.start.getMonth(), last.totals.sessions, last.totals.profit]).toEqual([11, 2, 30000]);
   expect([current.start.getMonth(), current.totals.sessions, current.totals.profit]).toEqual([0, 1, -5000]);
+});
+
+test('totals and the running line convert each session at its own rate; big blinds stay the same', () => {
+  const list = [mk(), mk({ currency: 'USD', start: '2026-12-02T20:00:00+01:00', end: '2026-12-03T00:00:00+01:00', expenses: 1000 })]; // +400 each, 4 h
+  const rateOf = (s: { currency: string }) => (s.currency === 'USD' ? 0.9 : 1);
+  const t = totals(list, rateOf);
+  expect(t).toMatchObject({ profit: 40000 + 36000, expenses: 900, minutes: 480 });
+  expect(bbPerHour(t)).toBeCloseTo(bbPerHour(totals(list))!);
+  expect(cumulative(list, rateOf).map((p) => p.total)).toEqual([40000, 76000]);
+  expect(finished(list, {})).toHaveLength(2); // no currency: all of them
 });
 
 test('groupBy stakes', () => {
