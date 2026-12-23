@@ -33,7 +33,7 @@ export function App() {
   switch (page) {
     case 'live': body = <LivePage st={st} />; break;
     case 'session': body = <SessionForm key={arg} st={st} id={arg} />; break;
-    case 'stats': body = <StatsPage st={st} />; break;
+    case 'stats': body = <StatsPage st={st} view={arg} />; break;
     case 'settings': body = <SettingsPage st={st} />; break;
     case 'import': body = <ImportPage st={st} />; break;
     default: body = <SessionsPage st={st} />;

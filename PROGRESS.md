@@ -37,6 +37,10 @@
 - 2026-12-24: Settings → Locations: rename a location in every session, or merge two names by renaming one to the
   other (`src/model/locations.ts`, `renameLocation` in `state.ts`; import keys stay, so re-imports still match).
   Unknown stakes read "NLHE, stakes unknown". Amounts in the stats tables no longer wrap after the sign. 128 tests.
+- 2026-12-24: Stats → By stakes (`ui/StakesTable.tsx`: profit, €/hr, bb/hr, bb/100, total row) and a "Last 3 months"
+  card on the Sessions screen (`ui/ThreeMonths.tsx`: the 3 months up to today, plus last and current calendar month).
+  Hands are not recorded: bb/100 = bb/hr at Settings → Hands per hour (synced, default 25, as in Poker Bankroll
+  Tracker). `screenshots.mjs` now also fails when something is wider than its card. 133 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

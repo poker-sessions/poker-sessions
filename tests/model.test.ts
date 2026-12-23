@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { amountToInput, formatMoney, parseMoney, plainSigned } from '../src/model/money';
 import { durationMinutes, formatStakes, profit, netProfit, stakesLabel, validate } from '../src/model/session';
-import { DEFAULT_SETTINGS, mergeSettings, withCurrency, withGame } from '../src/model/settings';
-import { fromInputValue, formatDuration, toInputValue, toLocalIso } from '../src/model/time';
+import { DEFAULT_SETTINGS, mergeSettings, parseHandsPerHour, withCurrency, withGame } from '../src/model/settings';
+import { fromInputValue, formatDuration, monthsAgo, toInputValue, toLocalIso } from '../src/model/time';
 import { parseBackup, serializeBackup } from '../src/model/backup';
 import { mk } from './helpers';
 
@@ -106,11 +106,18 @@ describe('time', () => {
   });
 });
 
+test('monthsAgo: midnight, clamped to the end of a shorter month', () => {
+  expect(toLocalIso(monthsAgo(3, new Date(2026, 11, 24, 15, 30)))).toBe('2026-09-24T00:00:00+02:00');
+  expect(toLocalIso(monthsAgo(3, new Date(2026, 1, 10)))).toBe('2025-11-10T00:00:00+01:00');
+  expect(toLocalIso(monthsAgo(3, new Date(2026, 4, 31)))).toBe('2026-02-28T00:00:00+01:00');
+});
+
 describe('settings', () => {
   test('defaults', () => {
     expect(DEFAULT_SETTINGS.games).toEqual(['NLHE', 'PLO']);
     expect(DEFAULT_SETTINGS.currencies).toEqual(['EUR', 'USD', 'GBP']);
     expect(DEFAULT_SETTINGS.defaultCurrency).toBe('EUR');
+    expect(DEFAULT_SETTINGS.handsPerHour).toBe(25);
   });
   test('adding games and currencies', () => {
     const s = withGame(DEFAULT_SETTINGS, 'Short Deck');
@@ -120,6 +127,11 @@ describe('settings', () => {
     expect(withGame(hidden, 'plo').hiddenGames).toEqual([]); // adding again un-hides
     expect(withCurrency(DEFAULT_SETTINGS, 'chf').currencies).toEqual(['EUR', 'USD', 'GBP', 'CHF']);
     expect(withCurrency(DEFAULT_SETTINGS, 'euro')).toBe(DEFAULT_SETTINGS); // not an ISO code
+  });
+  test('hands per hour', () => {
+    expect(parseHandsPerHour(' 30 ')).toBe(30);
+    expect(parseHandsPerHour('27,5')).toBe(27.5);
+    for (const bad of ['', '0', '-5', 'abc', '5000']) expect(parseHandsPerHour(bad)).toBeNull();
   });
   test('merge: newer wins, lists are unions', () => {
     const a = { ...withGame(DEFAULT_SETTINGS, 'Stud'), defaultCurrency: 'GBP', updatedAt: '2026-12-02T00:00:00Z' };
@@ -143,6 +155,10 @@ describe('backup file', () => {
     // Same data with keys in another order serializes identically.
     const shuffled = Object.fromEntries(Object.entries(s1).reverse()) as typeof s1;
     expect(serializeBackup(DEFAULT_SETTINGS, [shuffled, s2])).toBe(text);
+  });
+  test('a backup from before a setting existed gets its default', () => {
+    const { handsPerHour: _h, ...old } = DEFAULT_SETTINGS;
+    expect(parseBackup(serializeBackup(old as typeof DEFAULT_SETTINGS, [])).settings.handsPerHour).toBe(25);
   });
   test('rejects other JSON', () => {
     expect(() => parseBackup('{"sessions": []}')).toThrow();

@@ -2,6 +2,7 @@ import { formatMoney } from '../model/money';
 import { durationMinutes, isRunning, profit, stakesLabel, totalBuyIn, type Session } from '../model/session';
 import { formatDate, formatDuration, monthKey, monthLabel } from '../model/time';
 import type { AppState } from '../state';
+import { ThreeMonths } from './ThreeMonths';
 import { profitClass } from './util';
 
 export function SessionsPage({ st }: { st: AppState }) {
@@ -29,6 +30,8 @@ export function SessionsPage({ st }: { st: AppState }) {
           {formatMoney(totalBuyIn(live), live.currency)}
         </a>
       )}
+
+      <ThreeMonths st={st} />
 
       {!list.length && (
         <div class="empty">

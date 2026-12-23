@@ -51,7 +51,21 @@ export function totals(sessions: Session[]): Totals {
 /** Cents per hour, or undefined with no time played. */
 export const perHour = (t: Totals) => (t.minutes > 0 ? t.profit / (t.minutes / 60) : undefined);
 export const bbPerHour = (t: Totals) => (t.bbMinutes > 0 ? t.bbWon / (t.bbMinutes / 60) : undefined);
+/** Big blinds won per 100 hands. Hands are not recorded, so this is bb/hour at an assumed number of hands per hour. */
+export function bbPer100(t: Totals, handsPerHour: number): number | undefined {
+  const r = bbPerHour(t);
+  return r === undefined || !(handsPerHour > 0) ? undefined : (r / handsPerHour) * 100;
+}
 export const winRate = (t: Totals) => (t.sessions ? t.wins / t.sessions : undefined);
+
+/** Totals for the calendar month `now` is in, and for the one before it. */
+export function calendarMonths(sessions: Session[], currency: string, now = new Date()): { start: Date; totals: Totals }[] {
+  const first = (back: number) => new Date(now.getFullYear(), now.getMonth() - back, 1);
+  return [1, 0].map((back) => ({
+    start: first(back),
+    totals: totals(finished(sessions, { currency, from: first(back).getTime(), to: first(back - 1).getTime() })),
+  }));
+}
 
 export interface Group {
   key: string;

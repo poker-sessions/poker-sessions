@@ -8,6 +8,7 @@ export interface Settings {
   currencies: string[];
   hiddenCurrencies: string[];
   defaultCurrency: string;
+  handsPerHour: number; // turns bb/hr into bb/100
   updatedAt: string;
 }
 
@@ -17,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   currencies: ['EUR', 'USD', 'GBP'],
   hiddenCurrencies: [],
   defaultCurrency: 'EUR',
+  handsPerHour: 25, // what Poker Bankroll Tracker uses
   updatedAt: '1970-01-01T00:00:00Z',
 };
 
@@ -42,6 +44,12 @@ export function withGame(s: Settings, name: string): Settings {
     return { ...s, hiddenGames: s.hiddenGames.filter((x) => x !== existing), updatedAt: nowIso() };
   }
   return { ...s, games: [...s.games, g], updatedAt: nowIso() };
+}
+
+/** Hands per hour typed by the user, or null when it is not a sensible number (1 to 1000). */
+export function parseHandsPerHour(text: string): number | null {
+  const n = Number(text.trim().replace(',', '.'));
+  return n >= 1 && n <= 1000 ? n : null;
 }
 
 export const isCurrencyCode = (code: string) => /^[A-Z]{3}$/.test(code);

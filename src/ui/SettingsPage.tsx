@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { backupJson, sessionsCsv, shareFile } from '../export';
 import { locationCounts, mergeTarget } from '../model/locations';
-import { visibleCurrencies, withCurrency, withGame } from '../model/settings';
+import { parseHandsPerHour, visibleCurrencies, withCurrency, withGame } from '../model/settings';
 import { renameLocation, saveSessions, updateSettings, type AppState } from '../state';
 import { BackupSettings } from './Backup';
 import { CurrencyPicker, Field } from './fields';
@@ -33,6 +33,7 @@ export function SettingsPage({ st }: { st: AppState }) {
           <CurrencyPicker value={s.defaultCurrency} settings={s}
             onChange={(c) => updateSettings({ ...withCurrency(st.settings, c), defaultCurrency: c }, `Settings: default currency ${c}`)} />
         </Field>
+        <HandsPerHour st={st} />
       </section>
 
       <section class="card stack">
@@ -132,6 +133,23 @@ function LocationSettings({ st }: { st: AppState }) {
         ))}
       </ul>
     </details>
+  );
+}
+
+/** Saved when the field is left, not on every key, so each change is one backup commit. */
+function HandsPerHour({ st }: { st: AppState }) {
+  const saved = st.settings.handsPerHour;
+  const [err, setErr] = useState('');
+  return (
+    <Field label="Hands per hour" hint="Used for bb/100. Live tables usually deal 25 to 30.">
+      <input class="input" type="text" inputMode="decimal" autoComplete="off" aria-label="Hands per hour" value={String(saved)}
+        onChange={(e) => {
+          const n = parseHandsPerHour(e.currentTarget.value);
+          setErr(n === null ? `Use a number from 1 to 1000. Still using ${saved}.` : '');
+          if (n !== null && n !== saved) updateSettings({ ...st.settings, handsPerHour: n }, `Settings: ${n} hands per hour`);
+        }} />
+      {err && <div class="error">{err}</div>}
+    </Field>
   );
 }
 

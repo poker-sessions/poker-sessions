@@ -106,6 +106,10 @@ function check(cond, msg) {
   if (!cond) problems.push('check failed: ' + msg);
 }
 
+/** Nothing wider than the screen, and no table wider than the inside of its card. */
+const fits = () =>
+  ev(`document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.card')].every((c) => c.scrollWidth <= c.clientWidth)`);
+
 async function setFile(path) {
   const node = await send('script.evaluate', {
     expression: `document.querySelector('.file-input')`, target: { context }, awaitPromise: false, resultOwnership: 'root',
@@ -124,18 +128,29 @@ async function realData() {
   await route('#/');
   await waitFor(`document.querySelectorAll('.list .row').length > 10`, 'session list');
   console.log('session rows listed:', await ev(`document.querySelectorAll('.list .row').length`));
+  for (const cur of JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.trend .seg button')].map((b) => b.textContent))`))) {
+    await ev(`([...document.querySelectorAll('.trend .seg button')].find((b) => b.textContent === '${cur}').click(), true)`);
+    await sleep(200);
+    console.log('last 3 months:', await ev(`[...document.querySelectorAll('.trend-total, .trend > .row-sub, .trend .tile')].map((e) => e.textContent).join(' | ')`));
+  }
   await shot('real-01-sessions', 'viewport');
   await route('#/stats');
   await waitFor(`!!document.querySelector('.tiles')`, 'stats');
-  const currencies = JSON.parse(await ev(`JSON.stringify([...document.querySelector('.seg').querySelectorAll('button')].map((b) => b.textContent))`));
+  const currencies = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.seg.currencies button')].map((b) => b.textContent))`));
   for (const cur of currencies) {
     await click(cur);
     await sleep(300);
     const tiles = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.tile')].map((t) => t.querySelector('.tile-label').textContent + ' ' + t.querySelector('.tile-value').textContent))`));
     console.log(cur + ':', tiles.join(' | '));
     await ev(`(document.querySelectorAll('details.card').forEach((d) => (d.open = true)), true)`);
-    check(await ev(`document.documentElement.scrollWidth <= innerWidth`), `${cur} stats fit the screen width`);
+    check(await fits(), `${cur} stats fit the screen width`);
     await shot(`real-02-stats-${cur}`);
+    await click('By stakes');
+    await waitFor(`!!document.querySelector('.table.stakes')`, 'stakes table');
+    check(await fits(), `${cur} stakes fit the screen width`);
+    console.log(await ev(`[...document.querySelectorAll('.table.stakes tr')].map((r) => '  ' + [...r.children].map((c) => c.textContent).join(' | ')).join('\\n')`));
+    await shot(`real-03-stakes-${cur}`);
+    await click('Overview');
   }
 }
 
@@ -146,6 +161,8 @@ try {
   }
   await send('browsingContext.navigate', { context, url: base + '?demo#/', wait: 'complete' });
   await waitFor(`document.querySelectorAll('.list .row').length > 10`, 'demo sessions');
+  check((await ev(`document.querySelectorAll('.trend-months .tile').length`)) === 2, 'last 3 months card shows two calendar months');
+  check((await text('.trend-hourly')).includes('/hr'), 'last 3 months card shows the hourly');
   await shot('01-sessions');
 
   await route('#/live');
@@ -170,12 +187,27 @@ try {
   await route('#/stats');
   await waitFor(`!!document.querySelector('.tiles')`, 'stats tiles');
   await shot('06-stats');
+  await click('By stakes');
+  await waitFor(`!!document.querySelector('.table.stakes')`, 'stakes table');
+  const bb100 = () => ev(`document.querySelector('.table.stakes .total td:last-child').textContent`);
+  const at25 = await bb100();
+  await shot('06b-stakes');
   await route('#/session/new');
   await waitFor(`!!document.querySelector('form')`, 'session form');
   await shot('07-new-session');
   await route('#/settings');
   await waitFor(`!!document.querySelector('.card')`, 'settings');
   await shot('08-settings');
+  const hands = (v) => ev(`(() => { const i = document.querySelector('[aria-label="Hands per hour"]'); i.value = ${JSON.stringify(v)}; i.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+  await hands('abc');
+  await waitFor(`document.querySelector('.error')?.textContent.includes('Still using 25')`, 'hands per hour error');
+  await hands('50');
+  await route('#/stats/stakes');
+  await waitFor(`document.querySelector('.table.stakes + .hint')?.textContent.includes('50 hands')`, 'the new hands per hour');
+  console.log('bb/100 at 25 hands:', at25, '-> at 50:', await bb100());
+  check(at25 !== (await bb100()), 'bb/100 follows the hands per hour setting');
+  await route('#/settings');
+  await waitFor(`!!document.querySelector('.locations')`, 'settings again');
 
   // Merge one location into another by renaming it.
   const locs = () => ev(`[...document.querySelectorAll('.locations .row-main')].map((x) => x.textContent).join(' | ')`);

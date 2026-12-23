@@ -59,4 +59,13 @@ export function recentBlinds(sessions: Session[], n = 6): Blinds[] {
 /** Smaller text for long tile values, so "−€12,345.50" fits a third of a phone screen without cutting digits. */
 export const sizeClass = (text: string) => (text.length > 9 ? ' xlong' : text.length > 6 ? ' long' : '');
 
-export const profitClass =(cents?: number) => (cents === undefined ? '' : cents > 0 ? 'pos' : cents < 0 ? 'neg' : '');
+/** Money rounded to whole units, for tables. */
+export const roundUnits = (cents: number) => Math.round(cents / 100) * 100;
+
+/** "+5.0", "−1.5", "0.0"; from 100 up without decimals: "−140" */
+export function signedRate(n: number): string {
+  const text = Math.abs(n).toFixed(Math.abs(n) >= 100 ? 0 : 1);
+  return (Number(text) === 0 ? '' : n > 0 ? '+' : '−') + text;
+}
+
+export const profitClass = (cents?: number) => (cents === undefined ? '' : cents > 0 ? 'pos' : cents < 0 ? 'neg' : '');

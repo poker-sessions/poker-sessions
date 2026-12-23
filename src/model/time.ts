@@ -60,6 +60,12 @@ export function formatDate(iso: string): string {
 }
 export const formatTime = (iso: string) => timeFmt.format(new Date(iso));
 
+/** Midnight on the same day `n` months earlier; the last day of that month when it is shorter (31 May − 3 → 28 Feb). */
+export function monthsAgo(n: number, now = new Date()): Date {
+  const lastDay = new Date(now.getFullYear(), now.getMonth() - n + 1, 0).getDate();
+  return new Date(now.getFullYear(), now.getMonth() - n, Math.min(now.getDate(), lastDay));
+}
+
 export function monthKey(iso: string): string {
   const d = new Date(iso);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;

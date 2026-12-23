@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bbPerHour, cumulative, currenciesUsed, finished, groupBy, perHour, totals, winRate } from '../src/stats/stats';
+import { bbPer100, bbPerHour, calendarMonths, cumulative, currenciesUsed, finished, groupBy, perHour, totals, winRate } from '../src/stats/stats';
 import { stakesLabel } from '../src/model/session';
 import { mk } from './helpers';
 
@@ -29,6 +29,28 @@ test('totals, per hour, bb/hr in the big blind (not the third blind)', () => {
   // a: +400 / 3 = +133.3 bb; b: −200 / 2 = −100 bb (big blind 2, not the third blind 5). 6 hours.
   expect(bbPerHour(t)).toBeCloseTo((400 / 3 - 100) / 6);
   expect(winRate(t)).toBe(0.5);
+});
+
+test('bb/100 is bb/hr at the assumed hands per hour', () => {
+  const t = totals([mk()]); // +400 at 1/3 in 4 hours = 33.3 bb/hr
+  expect(bbPer100(t, 25)).toBeCloseTo((400 / 3 / 4) * 4);
+  expect(bbPer100(t, 50)).toBeCloseTo((400 / 3 / 4) * 2);
+  expect(bbPer100(totals([mk({ blinds: undefined })]), 25)).toBeUndefined();
+  expect(bbPer100(t, 0)).toBeUndefined();
+});
+
+test('calendarMonths: last month then this month, across a new year', () => {
+  const on = (start: string, cashOut: number, over = {}) => mk({ start, end: undefined, cashOut, ...over }); // €300 in
+  const list = [
+    on('2026-11-30T23:59:00+01:00', 99900), // two months back
+    on('2026-12-01T00:00:00+01:00', 40000), // +100
+    on('2026-12-31T23:30:00+01:00', 50000), // +200, ends after midnight: counts in the month it started
+    on('2027-01-01T00:00:00+01:00', 25000), // −50
+    on('2027-01-02T20:00:00+01:00', 99900, { currency: 'USD' }),
+  ];
+  const [last, current] = calendarMonths(list, 'EUR', new Date(2027, 0, 5));
+  expect([last.start.getMonth(), last.totals.sessions, last.totals.profit]).toEqual([11, 2, 30000]);
+  expect([current.start.getMonth(), current.totals.sessions, current.totals.profit]).toEqual([0, 1, -5000]);
 });
 
 test('groupBy stakes', () => {
