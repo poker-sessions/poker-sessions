@@ -128,15 +128,24 @@ async function realData() {
   await route('#/');
   await waitFor(`document.querySelectorAll('.list .row').length > 10`, 'session list');
   console.log('session rows listed:', await ev(`document.querySelectorAll('.list .row').length`));
-  // Needs the internet: the first open (above) fetched the exchange rates, later ones must use the cached ones.
+  // Needs the internet. The first open (above) fetched 3 months of exchange rates, the second fetches the days back to
+  // the oldest imported session, and the third must use what is cached.
   const card = () => ev(`[...document.querySelectorAll('.trend-total, .trend > .row-sub, .trend .tile, .trend .hint')].map((e) => e.textContent).join(' | ')`);
   const rateRequests = () => ev(`performance.getEntriesByType('resource').filter((e) => e.name.includes('frankfurter')).map((e) => e.name).join(' ')`);
+  await sleep(1500);
+  if (await ev(`!!document.querySelector('.trend .hint.warn')`)) {
+    console.log('  first request failed:', await text('.trend .hint.warn'), '-> Fetch now');
+    problems.length = 0; // the browser logs the failed request as an error
+    await click('Fetch now');
+  }
   await waitFor(`!!document.querySelector('.trend .hint') && !document.querySelector('.trend .hint.warn')`, 'exchange rates');
   const first = await card();
   console.log('last 3 months:', first, '\n  requests:', await rateRequests());
-  await send('browsingContext.reload', { context, wait: 'complete' });
-  await waitFor(`!!document.querySelector('.trend-total')`, 'the card after a reload');
-  await sleep(1500);
+  for (let i = 0; i < 2; i++) {
+    await send('browsingContext.reload', { context, wait: 'complete' });
+    await waitFor(`!!document.querySelector('.trend-total')`, 'the card after a reload');
+    await sleep(3000);
+  }
   check((await card()) === first, 'the same totals after a reload');
   const again = await rateRequests();
   console.log('  requests after a reload:', again || 'none');
@@ -145,21 +154,52 @@ async function realData() {
   await shot('real-01-sessions', 'viewport');
   await route('#/stats');
   await waitFor(`!!document.querySelector('.tiles')`, 'stats');
-  const currencies = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.seg.currencies button')].map((b) => b.textContent))`));
-  for (const cur of currencies) {
-    await click(cur);
+  const tiles = async (name) => {
     await sleep(300);
-    const tiles = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.tile')].map((t) => t.querySelector('.tile-label').textContent + ' ' + t.querySelector('.tile-value').textContent))`));
-    console.log(cur + ':', tiles.join(' | '));
+    const all = JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.tile')].map((t) => t.querySelector('.tile-label').textContent + ' ' + t.querySelector('.tile-value').textContent))`));
+    console.log(name + ':', all.join(' | '), '|', await ev(`[...document.querySelectorAll('.stack > .hint')].map((e) => e.textContent).join(' ')`));
     await ev(`(document.querySelectorAll('details.card').forEach((d) => (d.open = true)), true)`);
-    check(await fits(), `${cur} stats fit the screen width`);
-    await shot(`real-02-stats-${cur}`);
+    check(await fits(), `${name} stats fit the screen width`);
+    await shot(`real-02-stats-${name}`);
+  };
+  await tiles('all');
+  for (const cur of JSON.parse(await ev(`JSON.stringify([...document.querySelectorAll('.chip.currency')].map((b) => b.textContent))`))) {
+    await click(cur);
+    await tiles(cur);
+    await click(cur);
+  }
+  await click('Graph');
+  await waitFor(`!!document.querySelector('.graph path')`, 'graph');
+  for (const a of ['By hours', 'By sessions', 'By date']) {
+    await click(a);
+    await sleep(200);
+    check(await fits(), `graph ${a} fits the screen width`);
+    if (a !== 'By sessions') await shot(`real-04-graph-${a.slice(3)}`);
   }
   await click('By stakes');
   await waitFor(`!!document.querySelector('.table.stakes')`, 'stakes table');
   check(await fits(), 'stakes fit the screen width');
   console.log(await ev(`[...document.querySelectorAll('.table.stakes tr')].map((r) => '  ' + [...r.children].map((c) => c.textContent).join(' | ')).join('\\n')`));
   await shot('real-03-stakes');
+
+  // Filters reach the list and all of Stats, never the last 3 months. Two taps: the first stake listed, and Won.
+  await route('#/');
+  await waitFor(`!!document.querySelector('.filter-toggle')`, 'filter bar');
+  await ev(`(document.querySelector('.filter-toggle').click(), true)`);
+  await waitFor(`!!document.querySelector('.filter-panel')`, 'filter panel');
+  await ev(`(() => { const b = [...document.querySelectorAll('.filter-panel .chip')]; b[0].click(); b.find((e) => e.textContent.startsWith('Won')).click(); return true; })()`);
+  await sleep(300);
+  check(await fits(), 'filter panel fits the screen width');
+  await ev(`(document.querySelector('.filters').scrollIntoView(), true)`);
+  await shot('real-05-filter', 'viewport');
+  check((await ev(`document.querySelectorAll('.active-filters .chip').length`)) === 2, 'both quick taps count');
+  console.log('filtered:', await text('.filter-count'), '| rows', await ev(`document.querySelectorAll('.list .row').length`));
+  check((await card()) === first, 'the filter does not change the last 3 months');
+  await route('#/stats');
+  await tiles('filtered');
+  await click('Clear');
+  await sleep(200);
+  check(!(await ev(`!!document.querySelector('.filter-count')`)), 'Clear removes the filter');
 }
 
 try {
@@ -195,6 +235,14 @@ try {
   await route('#/stats');
   await waitFor(`!!document.querySelector('.tiles')`, 'stats tiles');
   await shot('06-stats');
+  await click('Graph');
+  await waitFor(`!!document.querySelector('.graph path')`, 'graph');
+  const total = await text('.graph .trend-total');
+  await ev(`(() => { const g = document.querySelector('.graph svg'), r = g.getBoundingClientRect(); g.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + 50 })); return true; })()`);
+  await waitFor(`!!document.querySelector('.graph .cross')`, 'the line at the picked session');
+  check((await text('.graph .trend-total')) !== total && /NLHE|PLO/.test(await text('.graph-readout')), 'graph reads off the picked session');
+  check(await fits(), 'graph fits the screen width');
+  await shot('06a-graph');
   await click('By stakes');
   await waitFor(`!!document.querySelector('.table.stakes')`, 'stakes table');
   const bb100 = () => ev(`document.querySelector('.table.stakes .total td:last-child').textContent`);

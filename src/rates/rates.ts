@@ -34,16 +34,25 @@ export function rateOn(cache: RateCache, from: string, to: string, day: string):
   return a && b ? b / a : undefined;
 }
 
-/** The days still to fetch so that everything from `start` to `today` is cached, or null when nothing is missing. */
-export function missingRange(days: Record<string, number> | undefined, start: string, today: string): { from: string; to: string } | null {
+export interface DayRange {
+  from: string;
+  to: string;
+}
+
+/** What to fetch so that everything from `start` to `today` is cached: the days before and after the cached ones. */
+export function missingRanges(days: Record<string, number> | undefined, start: string, today: string): DayRange[] {
   const have = Object.keys(days ?? {}).sort();
-  if (!have.length || have[0] > start) return { from: addDays(start, -LOOK_BACK), to: today };
+  const first = addDays(start, -LOOK_BACK);
+  if (!have.length) return [{ from: first, to: today }];
   const last = have[have.length - 1];
-  return last >= today ? null : { from: addDays(last, 1), to: today };
+  return [
+    ...(have[0] > start ? [{ from: first, to: addDays(have[0], -1) }] : []),
+    ...(last < today ? [{ from: addDays(last, 1), to: today }] : []),
+  ];
 }
 
 /** Throws when offline or when the currency is unknown. */
-export async function fetchRates(currency: string, range: { from: string; to: string }): Promise<Record<string, number>> {
+export async function fetchRates(currency: string, range: DayRange): Promise<Record<string, number>> {
   const query = new URLSearchParams({ ...range, base: PIVOT, quotes: currency });
   const r = await fetch(`${API}?${query}`, { signal: AbortSignal.timeout(15_000) });
   if (!r.ok) throw new Error(`Exchange rates for ${currency}: HTTP ${r.status}`);

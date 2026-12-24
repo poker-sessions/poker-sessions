@@ -1,28 +1,45 @@
 import { monthsAgo, toLocalIso } from '../model/time';
-import { getState, saveRates } from '../state';
-import { fetchRates, missingRange, PIVOT } from './rates';
+import { getState, saveRates, saveRateTries } from '../state';
+import { fetchRates, missingRanges, PIVOT, sessionDay } from './rates';
 
-let doneFor = ''; // the day the rates were last brought up to date, while the app stays loaded
+/** Tries per currency per day, saved on the device, so reopening the app does not ask over and over. */
+export const MAX_TRIES = 5;
+
+/** How often each currency was asked for on `day`. A new day starts again at 0. */
+export interface RateTries {
+  day: string;
+  counts: Record<string, number>;
+}
+
+let running: Promise<void> | null = null;
 
 /**
- * Fetches the last 3 months of exchange rates that are not cached yet, for the currencies in Settings and in use.
- * Runs when the app is opened, and at most once a day while it stays open. No timers, nothing in the background.
+ * Fetches the exchange rates that are not cached yet, from the first session (at least 3 months back) to today, for
+ * the currencies in Settings and in use. Runs when the app is opened, or when the user asks (`force`, no limit).
+ * No timers, nothing in the background.
  */
-export async function refreshRates(now = new Date()): Promise<void> {
+export function refreshRates(o: { now?: Date; force?: boolean } = {}): Promise<void> {
+  return (running ??= run(o.now ?? new Date(), !!o.force).finally(() => (running = null)));
+}
+
+async function run(now: Date, force: boolean) {
+  if (navigator.onLine === false) return; // no request, so not a try
   const today = toLocalIso(now).slice(0, 10);
-  if (doneFor === today) return;
-  doneFor = today;
-  const start = toLocalIso(monthsAgo(3, now)).slice(0, 10);
   const { settings, sessions } = getState();
-  const recent = sessions.filter((s) => !s.deleted && s.start.slice(0, 10) >= start).map((s) => s.currency);
-  for (const currency of new Set([...settings.currencies, settings.defaultCurrency, ...recent])) {
-    const range = currency === PIVOT ? null : missingRange(getState().rates[currency], start, today);
-    if (!range) continue;
+  const live = sessions.filter((s) => !s.deleted);
+  const start = live.map(sessionDay).reduce((a, b) => (b < a ? b : a), toLocalIso(monthsAgo(3, now)).slice(0, 10));
+
+  for (const currency of new Set([...settings.currencies, settings.defaultCurrency, ...live.map((s) => s.currency)])) {
+    const ranges = currency === PIVOT ? [] : missingRanges(getState().rates[currency], start, today);
+    const saved = getState().rateTries;
+    const counts = saved.day === today ? saved.counts : {};
+    const tries = counts[currency] ?? 0;
+    if (!ranges.length || (tries >= MAX_TRIES && !force)) continue;
+    await saveRateTries({ day: today, counts: { ...counts, [currency]: tries + 1 } });
     try {
-      await saveRates(currency, await fetchRates(currency, range));
+      for (const range of ranges) await saveRates(currency, await fetchRates(currency, range));
     } catch (e) {
-      doneFor = ''; // offline, or a currency the source does not know: try again the next time the app is opened
-      console.info(String(e));
+      console.info(String(e)); // offline, or a currency the source does not know
     }
   }
 }

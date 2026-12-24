@@ -162,6 +162,26 @@ textarea.input { resize: vertical; }
 .trend-months { margin-top: 12px; }
 .trend-months .tile { background: var(--surface-2); }
 .stakes-card { padding: 10px; }
+/* Filters */
+.filter-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.filter-toggle { font-weight: 600; }
+.filter-toggle.open { background: var(--surface-2); }
+.filter-row .link { padding: 6px 8px; }
+.filter-panel .label + .seg { margin-top: 8px; }
+.filter-panel .two { margin-top: 8px; }
+.filter-panel .chip small { opacity: 0.65; }
+.nb { white-space: nowrap; }
+.link.inline { padding: 0; text-decoration: underline; }
+
+/* Graph */
+.graph { padding: 12px 10px; }
+.graph .graph-readout { min-height: 2.6em; }
+.graph svg { display: block; margin: 4px 0 10px; touch-action: pan-y; outline-offset: 2px; user-select: none; -webkit-user-select: none; }
+.graph svg text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.graph svg line { stroke: var(--border); stroke-width: 1; }
+.graph svg .axis, .graph svg .cross { stroke: var(--muted); }
+.graph svg path { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.graph svg circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .table.stakes { margin: 0 0 10px; font-size: 0.8rem; }
 .table.stakes th, .table.stakes td { padding-left: 3px; padding-right: 3px; }
 .table.stakes .row-sub { font-size: 0.7rem; margin-top: 1px; }

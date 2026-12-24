@@ -82,13 +82,13 @@ export interface Group {
   totals: Totals;
 }
 
-export function groupBy(sessions: Session[], keyOf: (s: Session) => string): Group[] {
+export function groupBy(sessions: Session[], keyOf: (s: Session) => string, rateOf?: RateOf): Group[] {
   const map = new Map<string, Session[]>();
   for (const s of sessions) {
     const k = keyOf(s);
     map.set(k, [...(map.get(k) ?? []), s]);
   }
-  return [...map].map(([key, list]) => ({ key, totals: totals(list) }));
+  return [...map].map(([key, list]) => ({ key, totals: totals(list, rateOf) }));
 }
 
 /** Running total after each session, in date order (for the chart). */

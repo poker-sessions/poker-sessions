@@ -1,3 +1,4 @@
+import { currencySign } from './money';
 import { minutesBetween, nowIso } from './time';
 
 /** Blind amounts in cents. `third` is the optional third blind (e.g. 1/3/6). */
@@ -72,6 +73,14 @@ export function formatStakes(b?: Blinds): string {
 /** "1/3 NLHE", or "NLHE, stakes unknown" for imported rows without readable stakes. */
 export const stakesLabel = (s: Pick<Session, 'blinds' | 'game'>) =>
   s.blinds ? `${formatStakes(s.blinds)} ${s.game}`.trim() : `${s.game}, stakes unknown`;
+
+/** "€2/2": the same blinds in two currencies are two different stakes. */
+export const blindsLabel = (s: Pick<Session, 'blinds' | 'currency'>) =>
+  s.blinds ? currencySign(s.currency) + formatStakes(s.blinds) : 'Stakes unknown';
+
+/** "€2/2 NLHE", or "NLHE, stakes unknown (€)" */
+export const stakesWithCurrency = (s: Pick<Session, 'blinds' | 'currency' | 'game'>) =>
+  s.blinds ? currencySign(s.currency) + stakesLabel(s) : `${stakesLabel(s)} (${currencySign(s.currency).trim()})`;
 
 export const sameBlinds = (a?: Blinds, b?: Blinds) =>
   !!a && !!b && a.sb === b.sb && a.bb === b.bb && (a.third ?? 0) === (b.third ?? 0);

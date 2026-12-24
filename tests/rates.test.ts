@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { addDays, missingRange, rateOn, type RateCache } from '../src/rates/rates';
-import { refreshRates } from '../src/rates/refresh';
+import { addDays, missingRanges, rateOn, type RateCache } from '../src/rates/rates';
+import { MAX_TRIES, refreshRates } from '../src/rates/refresh';
 import { getState, loadState, saveSessions } from '../src/state';
 import { mk } from './helpers';
 
@@ -35,11 +35,12 @@ test('addDays crosses months and clock changes', () => {
   expect(addDays('2026-10-24', 2)).toBe('2026-10-26');
 });
 
-test('missingRange: 3 months at first, then only the days after the last cached one', () => {
-  expect(missingRange(undefined, '2026-09-24', '2026-12-24')).toEqual({ from: '2026-09-17', to: '2026-12-24' });
-  expect(missingRange({ '2026-09-20': 1.1, '2026-12-22': 1.1 }, '2026-09-24', '2026-12-24')).toEqual({ from: '2026-12-23', to: '2026-12-24' });
-  expect(missingRange({ '2026-09-20': 1.1, '2026-12-24': 1.1 }, '2026-09-24', '2026-12-24')).toBeNull();
-  expect(missingRange({ '2026-12-01': 1.1 }, '2026-09-24', '2026-12-24')).toEqual({ from: '2026-09-17', to: '2026-12-24' });
+test('missingRanges: everything at first, then only the days before and after the cached ones', () => {
+  const need = (days?: string[]) => missingRanges(days && Object.fromEntries(days.map((d) => [d, 1.1])), '2026-09-24', '2026-12-24');
+  expect(need()).toEqual([{ from: '2026-09-17', to: '2026-12-24' }]);
+  expect(need(['2026-09-20', '2026-12-22'])).toEqual([{ from: '2026-12-23', to: '2026-12-24' }]);
+  expect(need(['2026-09-20', '2026-12-24'])).toEqual([]);
+  expect(need(['2026-12-01', '2026-12-24'])).toEqual([{ from: '2026-09-17', to: '2026-11-30' }]); // older sessions were imported
 });
 
 describe('refreshRates', () => {
@@ -49,30 +50,50 @@ describe('refreshRates', () => {
   test('offline: nothing is stored, and the next open tries again', async () => {
     await loadState();
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
-    await refreshRates(day(22));
+    await refreshRates({ now: day(22) });
     expect(getState().rates).toEqual({});
     vi.stubGlobal('fetch', vi.fn(async (u: string) => reply(u.includes('USD') ? [['2026-09-15', 'USD', 1.25], ['2026-12-21', 'USD', 1.6]] : [['2026-09-15', 'GBP', 0.8], ['2026-12-22', 'GBP', 0.8]])));
-    await refreshRates(day(22));
+    await refreshRates({ now: day(22) });
     expect(calls()).toEqual(['from=2026-09-15&to=2026-12-22&base=EUR&quotes=USD', 'from=2026-09-15&to=2026-12-22&base=EUR&quotes=GBP']);
   });
 
-  test('once a day while open; cached days survive a restart and are never fetched again', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => reply([])));
-    await refreshRates(day(22));
-    expect(calls()).toEqual([]);
+  test('cached days survive a restart and are never fetched again', async () => {
     const seq = getState().sync.seq;
     await loadState(); // as after closing the app
     expect(rateOn(getState().rates, 'USD', 'EUR', '2026-12-22')).toBeCloseTo(0.625); // the 21st: no rate yet on the 22nd
-    await refreshRates(day(23));
+    vi.stubGlobal('fetch', vi.fn(async () => reply([])));
+    await refreshRates({ now: day(23) });
     expect(calls()).toEqual(['from=2026-12-22&to=2026-12-23&base=EUR&quotes=USD', 'from=2026-12-23&to=2026-12-23&base=EUR&quotes=GBP']);
     expect(getState().sync.seq).toBe(seq); // not a change to back up
+  });
+
+  test('tries are counted per day and saved, so reopening the app stops asking', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => reply([])));
+    for (let i = 0; i < MAX_TRIES + 3; i++) {
+      await loadState(); // the app is closed and opened again
+      await refreshRates({ now: day(23) });
+    }
+    expect(getState().rateTries).toEqual({ day: '2026-12-23', counts: { USD: MAX_TRIES, GBP: MAX_TRIES } });
+    expect(calls()).toHaveLength(2 * (MAX_TRIES - 1)); // one each was used in the test above
+    await refreshRates({ now: day(23), force: true }); // "Fetch now"
+    expect(calls()).toHaveLength(2 * MAX_TRIES);
+  });
+
+  test('without a connection nothing is asked or counted', async () => {
+    const before = getState().rateTries;
+    vi.stubGlobal('navigator', { onLine: false });
+    vi.stubGlobal('fetch', vi.fn(async () => reply([])));
+    await refreshRates({ now: day(24) });
+    expect(calls()).toEqual([]);
+    expect(getState().rateTries).toEqual(before);
   });
 
   test('a currency the source does not know leaves the others alone', async () => {
     await saveSessions([mk({ currency: 'XXX', start: '2026-12-20T20:00:00+01:00' })], 'setup');
     vi.stubGlobal('fetch', vi.fn(async (u: string) => (u.includes('XXX') ? new Response('{}', { status: 422 }) : reply([['2026-12-24', u.slice(-3), 2]]))));
-    await refreshRates(day(24));
+    await refreshRates({ now: day(24) });
     expect(getState().rates.USD['2026-12-24']).toBe(2);
     expect(getState().rates.XXX).toBeUndefined();
+    expect(getState().rateTries).toEqual({ day: '2026-12-24', counts: { USD: 1, GBP: 1, XXX: 1 } }); // a new day counts from 0
   });
 });

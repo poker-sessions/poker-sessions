@@ -1,17 +1,7 @@
 import { formatMoney } from '../model/money';
-import { stakesLabel, type Session } from '../model/session';
+import { stakesWithCurrency, type Session } from '../model/session';
 import { bbPer100, bbPerHour, currenciesUsed, groupBy, perHour, totals, type Totals } from '../stats/stats';
 import { profitClass, roundUnits, signedRate } from './util';
-
-/** "€", "£", "CHF " */
-function currencySign(currency: string): string {
-  const sign = formatMoney(0, currency).replace(/[\d.,\s]/g, '') || currency;
-  return /[A-Za-z]$/.test(sign) ? sign + ' ' : sign;
-}
-
-/** "€2/2 NLHE", or "NLHE, stakes unknown (€)" */
-const label = (s: Session) =>
-  s.blinds ? currencySign(s.currency) + stakesLabel(s) : `${stakesLabel(s)} (${currencySign(s.currency).trim()})`;
 
 /**
  * Results per stake and game, most played first. The same blinds in two currencies are two stakes, each in its own
@@ -20,7 +10,7 @@ const label = (s: Session) =>
 export function StakesTable({ list, handsPerHour }: { list: Session[]; handsPerHour: number }) {
   const currencies = currenciesUsed(list);
   const groups = currencies
-    .flatMap((currency) => groupBy(list.filter((s) => s.currency === currency), label).map((g) => ({ ...g, currency })))
+    .flatMap((currency) => groupBy(list.filter((s) => s.currency === currency), stakesWithCurrency).map((g) => ({ ...g, currency })))
     .sort((a, b) => b.totals.sessions - a.totals.sessions || b.totals.minutes - a.totals.minutes);
 
   const row = (name: string, currency: string, t: Totals, cls = '') => {

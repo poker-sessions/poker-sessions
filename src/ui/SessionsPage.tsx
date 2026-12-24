@@ -2,13 +2,15 @@ import { formatMoney } from '../model/money';
 import { durationMinutes, isRunning, profit, stakesLabel, totalBuyIn, type Session } from '../model/session';
 import { formatDate, formatDuration, monthKey, monthLabel } from '../model/time';
 import type { AppState } from '../state';
+import { applyFilter } from '../stats/filter';
+import { FilterBar } from './FilterBar';
 import { ThreeMonths } from './ThreeMonths';
 import { profitClass } from './util';
 
 export function SessionsPage({ st }: { st: AppState }) {
   const list = st.sessions.filter((s) => !s.deleted).sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
   const live = list.find(isRunning);
-  const done = list.filter((s) => !isRunning(s));
+  const done = applyFilter(list, st.filter);
 
   const months: [string, Session[]][] = [];
   for (const s of done) {
@@ -32,6 +34,7 @@ export function SessionsPage({ st }: { st: AppState }) {
       )}
 
       <ThreeMonths st={st} />
+      <FilterBar st={st} matching={done.length} />
 
       {!list.length && (
         <div class="empty">
@@ -39,6 +42,8 @@ export function SessionsPage({ st }: { st: AppState }) {
           <p>Start a live session at the table, add a past one, or <a href="#/import">import your history</a>.</p>
         </div>
       )}
+
+      {!done.length && list.some((s) => !isRunning(s)) && <p class="empty">No sessions match the filter.</p>}
 
       {months.map(([key, items]) => {
         const currencies = new Set(items.map((s) => s.currency));

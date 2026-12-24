@@ -5,10 +5,13 @@ works offline and keeps its data on the phone. Every save is also committed to a
 
 - Live sessions: start with a buy-in, rebuy any time, end with the cash-out.
 - Stakes as small blind / big blind / optional third blind (`1/3`, `1/3/6`). Games: NLHE, PLO, plus your own.
-- Currencies: EUR (default), USD, GBP, plus any others you add. Stats are kept per currency.
+- Currencies: EUR (default), USD, GBP, plus any others you add. A mix of currencies is added up in your default one.
 - Last 3 months at a glance on the first screen: profit, hourly, a line by date, and last and this calendar month.
   Sessions in other currencies are converted at the exchange rate of the day they were played.
 - Results by stake (€2/2 and £2/2 are separate stakes): profit, hourly, bb/hr and bb/100. Hands per hour (for bb/100) is a setting, 25 by default.
+- Graph: profit over your whole history by date, sessions or hours; drag to read off a session.
+- Filters (period, currency, stakes, location, game, won or lost) for the session list and all of Stats. The last 3 months
+  always show everything. Opening the app starts without a filter.
 - Stats: profit, per hour, bb/hour, winning %, breakdowns by stakes, location, game, month and year, profit chart.
 - Import from other apps (preview first, duplicates skipped). Export to CSV or JSON.
 - Rename or merge locations (Settings → Locations), for example when two apps used different names for one place.
@@ -37,10 +40,10 @@ A new or reset phone: install the app, connect with a token, and every session c
 
 ## Exchange rates
 
-The last 3 months add up all currencies in your default currency. The daily rates come from
+The last 3 months, and Stats when sessions in several currencies are shown, add up in your default currency. The daily rates come from
 [Frankfurter](https://frankfurter.dev) (free, central bank reference rates). The app asks for them when you open it, for
-the days it does not have yet, and keeps them on the phone. Those requests hold a currency and a date range, never your
-sessions. Everything else in Stats stays in its own currency.
+the days it does not have yet, at most 5 times a day, and keeps them on the phone. Those requests hold a currency and a date range, never your
+sessions. Filter on one currency to see exact amounts in it.
 
 ## Import
 

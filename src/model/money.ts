@@ -76,6 +76,18 @@ export function formatMoney(cents: number, currency: string, opts: { signed?: bo
   return sign + body;
 }
 
+/** The sign in front of an amount: "€", "£", "CHF " */
+export function currencySign(currency: string): string {
+  const sign = formatMoney(0, currency).replace(/[\d.,\s]/g, '') || currency;
+  return /[A-Za-z]$/.test(sign) ? sign + ' ' : sign;
+}
+
+/** Axis label: "€5,000", or "€15K" for every label once the axis reaches 10,000 (`largest`, in cents). */
+export function compactMoney(cents: number, currency: string, largest: number): string {
+  if (largest < 1_000_000 || cents === 0) return formatMoney(Math.round(cents), currency);
+  return `${cents < 0 ? '−' : ''}${currencySign(currency)}${Math.abs(cents / 100_000).toLocaleString(undefined, { maximumFractionDigits: 1 })}K`;
+}
+
 /** Plain signed number for commit messages: "+245.00", "-30.00". */
 export function plainSigned(cents: number): string {
   return (cents >= 0 ? '+' : '-') + (Math.abs(cents) / 100).toFixed(2);

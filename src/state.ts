@@ -5,6 +5,8 @@ import { profit, stakesLabel, touch, type Session } from './model/session';
 import { DEFAULT_SETTINGS, type LastUsed, type Settings } from './model/settings';
 import { nowIso } from './model/time';
 import type { RateCache } from './rates/rates';
+import type { RateTries } from './rates/refresh';
+import { NO_FILTER, type SessionFilter } from './stats/filter';
 import type { SyncErrorKind } from './sync/github';
 
 export interface GithubConfig {
@@ -31,6 +33,8 @@ export interface AppState {
   sync: SyncStatus;
   lastUsed: LastUsed | null;
   rates: RateCache; // exchange rates, device only
+  rateTries: RateTries; // device only
+  filter: SessionFilter; // not saved: opening the app starts without one
 }
 
 const NO_SYNC: SyncStatus = { dirty: false, seq: 0, pending: 0, syncing: false };
@@ -43,6 +47,8 @@ let state: AppState = {
   sync: NO_SYNC,
   lastUsed: null,
   rates: {},
+  rateTries: { day: '', counts: {} },
+  filter: NO_FILTER,
 };
 const listeners = new Set<(s: AppState) => void>();
 
@@ -64,13 +70,14 @@ export function useAppState(): AppState {
 }
 
 export async function loadState(): Promise<void> {
-  const [sessions, settings, github, sync, lastUsed, rates] = await Promise.all([
+  const [sessions, settings, github, sync, lastUsed, rates, rateTries] = await Promise.all([
     db.allSessions(),
     db.getKv<Settings>('settings'),
     db.getKv<GithubConfig>('github'),
     db.getKv<SyncStatus>('sync'),
     db.getKv<LastUsed>('lastUsed'),
     db.getKv<RateCache>('rates'),
+    db.getKv<RateTries>('rateTries'),
   ]);
   set({
     loaded: true,
@@ -80,6 +87,7 @@ export async function loadState(): Promise<void> {
     sync: { ...NO_SYNC, ...sync, syncing: false },
     lastUsed: lastUsed ?? null,
     rates: rates ?? {},
+    rateTries: rateTries ?? { day: '', counts: {} },
   });
 }
 
@@ -160,6 +168,14 @@ export async function saveRates(currency: string, days: Record<string, number>):
   set({ rates });
   await db.setKv('rates', rates);
 }
+
+export async function saveRateTries(rateTries: RateTries): Promise<void> {
+  set({ rateTries });
+  await db.setKv('rateTries', rateTries);
+}
+
+/** Takes a function, so quick taps build on each other instead of on what was last drawn. */
+export const changeFilter = (change: (f: SessionFilter) => SessionFilter) => set({ filter: change(state.filter) });
 
 export async function setGithub(github: GithubConfig | null): Promise<void> {
   await db.setKv('github', github);

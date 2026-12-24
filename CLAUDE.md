@@ -9,8 +9,9 @@
   (done / next / open questions) and make a git commit. Keep checkpoints short.
 - **Privacy**: this app repo is public. Never commit real session data or real exports. Real files go in
   `fixtures/private/` (gitignored); only anonymized snippets go in `fixtures/`.
-- Money is integer cents everywhere. Stats are per currency, except the "Last 3 months" card, which converts each
-  session at its own day's rate (`src/rates/`, fetched only when the app is opened: no timers, no background tasks).
+- Money is integer cents everywhere. Sessions in one currency are shown in it, exact. A mix is added up in the
+  default currency, each session at its own day's rate (`src/stats/combine.ts`). Rates (`src/rates/`) are fetched only when
+  the app is opened or the user asks, with a saved limit of tries per day: no timers, no background tasks.
 - No runtime dependencies from CDNs; the CSP in `vite.config.ts` allows network access to `api.github.com` (backup)
   and `api.frankfurter.dev` (exchange rates) only.
 - Toolchain: Nix flake dev shell (`flake.nix`). Run commands as `nix develop -c npm test` (or `direnv exec . npm test`

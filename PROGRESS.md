@@ -46,6 +46,11 @@
   opened or brought back to the front, at most once a day while loaded; a cached day is never fetched again. **The user
   wants no timers or background tasks.** Stats → By stakes lists every currency together, with €2/2 and £2/2 as separate
   stakes and one total per currency. Checked on the production build (CSP) too. 141 tests.
+- 2026-12-24: one filter for the session list and all of Stats (`stats/filter.ts`, `ui/FilterBar.tsx`; kept in memory
+  only). **The last 3 months card ignores it, as the user asked.** Stats → Graph (`stats/graph.ts`, `ui/GraphView.tsx`): the
+  whole history by date, sessions or hours, with a readout per session. Stats now adds up mixed currencies in the default
+  one, so rates go back to the first session (fetched once). Tries are counted per currency and day and
+  saved (`rateTries`, 5 a day; "Fetch now" ignores the limit). 156 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

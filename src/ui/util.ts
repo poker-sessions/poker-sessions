@@ -59,6 +59,9 @@ export function recentBlinds(sessions: Session[], n = 6): Blinds[] {
 /** Smaller text for long tile values, so "−€12,345.50" fits a third of a phone screen without cutting digits. */
 export const sizeClass = (text: string) => (text.length > 9 ? ' xlong' : text.length > 6 ? ' long' : '');
 
+/** "1 session", "18 USD sessions" */
+export const sessionCount = (n: number, currency = '') => `${n} ${currency && currency + ' '}session${n === 1 ? '' : 's'}`;
+
 /** Money rounded to whole units, for tables. */
 export const roundUnits = (cents: number) => Math.round(cents / 100) * 100;
 
