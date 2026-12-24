@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS, withGame, type Settings } from '../src/model/settings
 import {
   base64ToUtf8, errorKind, GithubError, GithubRepo, PublicRepoError, tokenProblem, utf8ToBase64,
 } from '../src/sync/github';
+import { merge } from '../src/sync/merge';
 import { BACKUP_PATH, syncOnce, type SyncDeps } from '../src/sync/sync';
 import { FakeRepo } from './fake-repo';
 import { mk } from './helpers';
@@ -101,6 +102,47 @@ describe('syncOnce', () => {
     const repo = new FakeRepo();
     repo.write(BACKUP_PATH, '{"hello": 1}');
     await expect(syncOnce(device([mk()]).deps(repo))).rejects.toThrow(/not a Poker Sessions backup/);
+  });
+
+  test('a damaged entry in the backup stops the sync: nothing is saved on the device or overwritten', async () => {
+    const repo = new FakeRepo();
+    const { buyIns: _b, ...broken } = mk({ id: 'broken' });
+    const text = JSON.stringify({ app: 'poker-sessions', version: 1, settings: DEFAULT_SETTINGS, sessions: [mk({ id: 'fine' }), broken] });
+    repo.write(BACKUP_PATH, text);
+    const a = device([mk({ id: 'a1' })]);
+    await expect(syncOnce(a.deps(repo))).rejects.toThrow(/session 2 \(id broken\): the buy-ins are missing.*Nothing was changed/);
+    expect(a.sessions.map((s) => s.id)).toEqual(['a1']);
+    expect(repo.files.get(BACKUP_PATH)!.text).toBe(text);
+  });
+
+  test('a time stamp from the future counts as now: it wins once, then the next edit wins again', async () => {
+    const repo = new FakeRepo();
+    const s = mk({ id: 's', cashOut: 70000 });
+    const a = device([s]);
+    await syncOnce(a.deps(repo));
+    // The backup gets an entry dated centuries ahead (a wrong clock, or someone with access to the repo).
+    repo.write(BACKUP_PATH, serializeBackup(DEFAULT_SETTINGS, [{ ...s, cashOut: 1, updatedAt: '2999-01-01T00:00:00Z' }]));
+    await syncOnce(a.deps(repo));
+    expect(a.sessions[0].cashOut).toBe(1); // taken, like any newer edit from another device
+    expect(Date.parse(a.sessions[0].updatedAt)).toBeLessThanOrEqual(Date.now());
+    expect(Date.parse(backup(repo).sessions[0].updatedAt)).toBeLessThanOrEqual(Date.now()); // the backup is corrected too
+    // The amount is put right on the device. That edit must stick.
+    a.sessions = [{ ...a.sessions[0], cashOut: 70000, updatedAt: new Date(Date.now() + 1000).toISOString() }];
+    await syncOnce(a.deps(repo));
+    expect(a.sessions[0].cashOut).toBe(70000);
+    expect(backup(repo).sessions[0].cashOut).toBe(70000);
+  });
+
+  test('future stamps on the device and on the settings are corrected; a small clock difference is left alone', () => {
+    const now = new Date('2026-12-24T12:00:00Z');
+    const ahead = '2031-01-01T00:00:00Z';
+    const m = merge({ sessions: [mk({ id: 'l', updatedAt: ahead })], settings: { ...DEFAULT_SETTINGS, updatedAt: ahead } }, null, now);
+    expect(m.toLocal.map((x) => x.id)).toEqual(['l']);
+    expect(Date.parse(m.toLocal[0].updatedAt)).toBe(now.getTime());
+    expect(Date.parse(m.sessions[0].updatedAt)).toBe(now.getTime());
+    expect(Date.parse(m.settingsToLocal!.updatedAt)).toBe(now.getTime());
+    const near = mk({ id: 'n', updatedAt: '2026-12-25T06:00:00Z' }); // 18 hours ahead
+    expect(merge({ sessions: [near], settings: DEFAULT_SETTINGS }, null, now)).toMatchObject({ toLocal: [], sessions: [near] });
   });
 });
 

@@ -161,6 +161,24 @@ describe('backup file', () => {
     expect(parseBackup(serializeBackup(old as typeof DEFAULT_SETTINGS, [])).settings.handsPerHour).toBe(25);
   });
   test('rejects other JSON', () => {
-    expect(() => parseBackup('{"sessions": []}')).toThrow();
+    expect(() => parseBackup('{"sessions": []}')).toThrow(/not written by Poker Sessions/);
+    expect(() => parseBackup('not json')).toThrow(/not valid JSON/);
+  });
+  test('one malformed entry rejects the whole file, with the reason', () => {
+    const file = (sessions: unknown[], settings: unknown = DEFAULT_SETTINGS) => JSON.stringify({ app: 'poker-sessions', version: 1, settings, sessions });
+    const { buyIns: _b, ...noBuyIns } = mk({ id: 'broken' });
+    expect(() => parseBackup(file([mk(), noBuyIns]))).toThrow('session 2 (id broken): the buy-ins are missing or not amounts');
+    expect(() => parseBackup(file([{ ...mk(), location: { type: 'img', props: { src: 'x' } } }]))).toThrow(/the location is not text/);
+    expect(() => parseBackup(file([{ ...mk(), cashOut: '700' }]))).toThrow(/the cash-out is not an amount/);
+    expect(() => parseBackup(file([{ ...mk(), updatedAt: 'soon' }]))).toThrow(/saved-at times/);
+    expect(() => parseBackup(file([{ ...mk(), tags: ['a', 1] }]))).toThrow(/tags/);
+    expect(() => parseBackup(file([null]))).toThrow('session 1: it is not a session');
+    expect(() => parseBackup(file([], { ...DEFAULT_SETTINGS, games: 'NLHE' }))).toThrow(/settings: games is not a list/);
+    expect(() => parseBackup(file([], ['EUR']))).toThrow(/settings/);
+  });
+  test('fields from a newer version, and missing optional ones, are fine', () => {
+    const { end: _e, cashOut: _c, blinds: _bl, ...running } = mk();
+    const text = JSON.stringify({ app: 'poker-sessions', version: 1, settings: { ...DEFAULT_SETTINGS, alsoNew: true }, sessions: [{ ...mk(), somethingNew: 1 }, running] });
+    expect(parseBackup(text).sessions).toHaveLength(2);
   });
 });

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
 import { isRunning } from './model/session';
 import { useAppState } from './state';
 import { SyncBadge } from './ui/Backup';
@@ -14,6 +15,25 @@ import { useRoute } from './ui/util';
 const TITLES: Record<string, string> = {
   '': 'Sessions', live: 'Live session', stats: 'Stats', import: 'Import', settings: 'Settings', session: 'Session',
 };
+
+/**
+ * One screen that cannot be drawn (a damaged session, a bug) must not blank the whole app: the header and the tab
+ * bar stay, so Settings (backup, export) can still be reached.
+ */
+function Screen({ children }: { children: ComponentChildren }) {
+  const [error, retry] = useErrorBoundary();
+  if (!error) return <>{children}</>;
+  return (
+    <section class="card stack">
+      <h2>This screen could not be shown</h2>
+      <div class="error">{error instanceof Error ? error.message : String(error)}</div>
+      <p class="hint">
+        Your sessions are still stored on this device. The other tabs may work: Settings has the backup and the export.
+      </p>
+      <button class="btn" onClick={retry}>Try again</button>
+    </section>
+  );
+}
 
 export function App() {
   const st = useAppState();
@@ -50,7 +70,7 @@ export function App() {
           A new version is ready. <button class="btn small primary" onClick={update}>Reload</button>
         </div>
       )}
-      <main class="page">{body}</main>
+      <main class="page"><Screen key={`${page}/${arg ?? ''}`}>{body}</Screen></main>
       <TabBar active={page} live={st.sessions.some(isRunning)} />
     </div>
   );

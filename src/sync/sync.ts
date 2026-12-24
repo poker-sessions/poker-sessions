@@ -27,8 +27,8 @@ export async function syncOnce(deps: SyncDeps): Promise<{ pushed: boolean; pulle
     if (file) {
       try {
         remote = parseBackup(file.text);
-      } catch {
-        throw new Error(`${BACKUP_PATH} in the data repo is not a Poker Sessions backup. Fix or remove it on GitHub.`);
+      } catch (e) {
+        throw new Error(`${BACKUP_PATH} in the data repo is not a Poker Sessions backup the app can read: ${(e as Error).message}. Nothing was changed. Fix or remove the file on GitHub.`);
       }
     }
     const m = merge(deps.local(), remote);

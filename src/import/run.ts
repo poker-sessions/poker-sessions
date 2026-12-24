@@ -31,8 +31,8 @@ export function prepare(text: string): Prepared {
   if (text.trimStart().startsWith('{')) {
     try {
       return { kind: 'backup', backup: parseBackup(text) };
-    } catch {
-      return { kind: 'unknown', headers: [], reason: 'This JSON file is not a Poker Sessions backup.' };
+    } catch (e) {
+      return { kind: 'unknown', headers: [], reason: `This JSON file is not a Poker Sessions backup the app can read: ${(e as Error).message}.` };
     }
   }
   const section = sessionSection(text);

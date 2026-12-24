@@ -55,6 +55,10 @@
   - Deploy workflow: actions pinned to commits, the build job can only read the repo, `npm ci --ignore-scripts`.
   - Backup: only fine-grained tokens connect (`tokenProblem` in `sync/github.ts`). Every sync first asks GitHub whether
     the data repo is still private (`isPrivate`, `runOnce` in `sync.ts`) and stops with a "Repo is public" badge if not.
+  - A backup file is checked entry by entry before anything is used (`sessionProblem`, `parseBackup` in
+    `model/backup.ts`): one malformed entry stops the sync or the import with the reason, and nothing is saved or
+    overwritten. A time stamp more than a day ahead counts as "now" (`notAhead` in `sync/merge.ts`), so it cannot beat
+    every later edit for good. A screen that fails to draw shows a message and keeps the tab bar (`Screen` in `app.tsx`).
 
 ## Next
 - UX fixes after the first real sessions on the phone.

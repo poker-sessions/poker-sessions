@@ -115,6 +115,8 @@ describe('pipeline', () => {
   test('backup JSON and unknown files', () => {
     expect(prepare(serializeBackup(DEFAULT_SETTINGS, sessions)).kind).toBe('backup');
     expect(prepare('{"other": true}')).toMatchObject({ kind: 'unknown' });
+    const damaged = JSON.stringify({ app: 'poker-sessions', version: 1, sessions: [{ ...sessions[0], buyIns: 'lots' }] });
+    expect(prepare(damaged)).toMatchObject({ kind: 'unknown', reason: expect.stringMatching(/session 1 .*buy-ins/) });
     expect(prepare('Date,Buy In,Cash Out\n01/02/2024,100,200\n')).toMatchObject({ kind: 'unmapped' });
     expect(prepare('just one line of text\nand another\n')).toMatchObject({ kind: 'unknown' });
   });

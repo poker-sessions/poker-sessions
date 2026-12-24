@@ -53,10 +53,66 @@ export function serializeBackup(settings: Settings, sessions: Session[]): string
   );
 }
 
+// ---- Reading a backup. The file may have been edited by hand, damaged, or written by someone else, and what is
+// read here is saved on the device and drawn on every screen. So every entry is checked first, and one bad entry
+// rejects the whole file with the reason: nothing is saved, and nothing in the backup is overwritten.
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isText = (v: unknown): v is string => typeof v === 'string';
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isTime = (v: unknown) => isText(v) && !isNaN(Date.parse(v));
+const isTextList = (v: unknown) => Array.isArray(v) && v.every(isText);
+const missingOr = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v);
+
+/** What is wrong with a session read from a file, or null. Fields this version does not know are ignored. */
+export function sessionProblem(s: unknown): string | null {
+  if (!isObject(s)) return 'it is not a session';
+  if (!isText(s.id) || !s.id) return 'the id is missing';
+  if (!isTime(s.start)) return 'the start time is missing or unreadable';
+  if (!missingOr(s.end, isTime)) return 'the end time is unreadable';
+  if (!missingOr(s.breakMinutes, isNumber)) return 'the break is not a number';
+  if (!isText(s.location)) return 'the location is not text';
+  if (!isText(s.game)) return 'the game is not text';
+  const b = s.blinds;
+  if (b !== undefined && !(isObject(b) && isNumber(b.sb) && isNumber(b.bb) && missingOr(b.third, isNumber))) return 'the blinds are not amounts';
+  if (!Array.isArray(s.buyIns) || !s.buyIns.every((x) => isObject(x) && isNumber(x.amount) && isText(x.at))) return 'the buy-ins are missing or not amounts';
+  if (!missingOr(s.cashOut, isNumber)) return 'the cash-out is not an amount';
+  if (!missingOr(s.expenses, isNumber)) return 'the expenses are not an amount';
+  if (!isText(s.currency) || !s.currency) return 'the currency is missing';
+  if (!missingOr(s.notes, isText)) return 'the notes are not text';
+  if (!missingOr(s.tags, isTextList)) return 'the tags are not a list of words';
+  if (!isObject(s.source) || !isText(s.source.app) || !missingOr(s.source.key, isText)) return 'the source is missing';
+  if (!isTime(s.createdAt) || !isTime(s.updatedAt)) return 'the saved-at times are missing or unreadable';
+  if (!missingOr(s.deleted, (d) => typeof d === 'boolean')) return 'the deleted mark is not yes or no';
+  return null;
+}
+
+function settingsProblem(st: Record<string, unknown>): string | null {
+  for (const k of ['games', 'hiddenGames', 'currencies', 'hiddenCurrencies']) if (!isTextList(st[k])) return `${k} is not a list of names`;
+  if (!isText(st.defaultCurrency) || !st.defaultCurrency) return 'the default currency is missing';
+  if (!isNumber(st.handsPerHour) || st.handsPerHour <= 0) return 'hands per hour is not a number above 0';
+  if (!isTime(st.updatedAt)) return 'the saved-at time is unreadable';
+  return null;
+}
+
+/** Throws an Error whose message says what is wrong ("session 3 (id ...): the buy-ins are missing or not amounts"). */
 export function parseBackup(text: string): BackupFile {
-  const data = JSON.parse(text) as Partial<BackupFile>;
-  if (data?.app !== 'poker-sessions' || data.version !== 1 || !Array.isArray(data.sessions)) {
-    throw new Error('Not a Poker Sessions backup file.');
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error('it is not valid JSON');
   }
-  return { app: 'poker-sessions', version: 1, settings: { ...DEFAULT_SETTINGS, ...data.settings }, sessions: data.sessions };
+  if (!isObject(data) || data.app !== 'poker-sessions' || data.version !== 1 || !Array.isArray(data.sessions)) {
+    throw new Error('it was not written by Poker Sessions');
+  }
+  if (!missingOr(data.settings, isObject)) throw new Error('settings: not a list of settings');
+  const settings = { ...DEFAULT_SETTINGS, ...(data.settings as Partial<Settings> | undefined) };
+  const wrong = settingsProblem(settings);
+  if (wrong) throw new Error(`settings: ${wrong}`);
+  data.sessions.forEach((s, i) => {
+    const problem = sessionProblem(s);
+    if (problem) throw new Error(`session ${i + 1}${isObject(s) && isText(s.id) ? ` (id ${s.id.slice(0, 40)})` : ''}: ${problem}`);
+  });
+  return { app: 'poker-sessions', version: 1, settings, sessions: data.sessions as Session[] };
 }
