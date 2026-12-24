@@ -57,8 +57,8 @@ A new or reset phone: install the app, connect with a token, and every session c
 
 The last 3 months, and Stats when sessions in several currencies are shown, add up in your default currency. The daily rates come from
 [Frankfurter](https://frankfurter.dev) (free, central bank reference rates). The app asks for them when you open it, for
-the days it does not have yet, at most 5 times a day, and keeps them on the phone. Those requests hold a currency and a date range, never your
-sessions. Filter on one currency to see exact amounts in it.
+the days it does not have yet, at most 5 times a day, and keeps them on the phone. Those requests hold a currency code and a date range
+that starts on 1 January of the year of your first session, never your sessions. Filter on one currency to see exact amounts in it.
 
 ## Import
 

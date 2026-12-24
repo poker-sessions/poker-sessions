@@ -11,6 +11,17 @@ export const CSV_FIELDS = [
 
 const amt = (c?: number) => (c === undefined ? '' : amountToInput(c));
 
+/**
+ * A spreadsheet runs a cell that starts with = + - or @ as a formula. Text that starts that way (a location or a
+ * note, typed or imported from someone else's file) gets an apostrophe in front, which spreadsheets show as plain
+ * text. Amounts like "-45.50" are left alone.
+ */
+export function csvSafe(v: string | number): string | number {
+  return typeof v === 'string' && /^[=+\-@\t\r]/.test(v) && !/^[+-]?\d+(\.\d+)?$/.test(v) ? `'${v}` : v;
+}
+/** The reverse, for reading this app's own CSV back. */
+export const csvPlain = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v);
+
 /** Finished sessions as CSV (amounts with "." decimals; buy-ins listed as "300+300"). */
 export function sessionsCsv(sessions: Session[]): string {
   const rows = sessions
@@ -21,7 +32,7 @@ export function sessionsCsv(sessions: Session[]): string {
       formatStakes(s.blinds), amt(s.blinds?.sb), amt(s.blinds?.bb), amt(s.blinds?.third), s.currency,
       s.buyIns.map((b) => amountToInput(b.amount)).join('+'), amt(totalBuyIn(s)), amt(s.cashOut), amt(profit(s)),
       amt(s.expenses), s.notes ?? '',
-    ]);
+    ].map(csvSafe));
   return Papa.unparse({ fields: CSV_FIELDS, data: rows });
 }
 

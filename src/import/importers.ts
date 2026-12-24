@@ -1,6 +1,6 @@
 // Importer interface, dedupe keys, and the importer for this app's own CSV export.
 // Poker Manager and Poker Bankroll Tracker are in apps.ts; the list the app checks is in registry.ts.
-import { CSV_FIELDS } from '../export';
+import { CSV_FIELDS, csvPlain } from '../export';
 import { parseMoney } from '../model/money';
 import { totalBuyIn, type Session, type SourceApp } from '../model/session';
 import { toLocalIso } from '../model/time';
@@ -70,7 +70,7 @@ export const ownCsv: Importer = {
   needsCurrency: () => false,
   parse(t, o) {
     const c = Object.fromEntries(CSV_FIELDS.map((f) => [f, column(t.headers, f)]));
-    const get = (r: string[], f: string) => (c[f] >= 0 ? (r[c[f]] ?? '').trim() : '');
+    const get = (r: string[], f: string) => (c[f] >= 0 ? csvPlain((r[c[f]] ?? '').trim()) : '');
     const out: ImportResult = { sessions: [], skipped: [], warnings: [] };
     t.rows.forEach((r, i) => {
       const line = lineOf(t, i);

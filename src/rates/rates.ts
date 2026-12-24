@@ -1,6 +1,6 @@
 // Daily exchange rates from Frankfurter (https://frankfurter.dev: free, no key, central bank reference rates), used
 // only to add up sessions in different currencies. Pure functions plus one fetch; refresh.ts runs it on app open.
-// A request holds a currency and a date range, never sessions or amounts.
+// A request holds a currency code and a date range that starts on 1 January, never sessions or amounts.
 import type { Session } from '../model/session';
 
 const API = 'https://api.frankfurter.dev/v2/rates';

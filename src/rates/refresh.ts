@@ -1,3 +1,4 @@
+import { isCurrencyCode } from '../model/settings';
 import { monthsAgo, toLocalIso } from '../model/time';
 import { getState, saveRates, saveRateTries } from '../state';
 import { fetchRates, missingRanges, PIVOT, sessionDay } from './rates';
@@ -14,8 +15,8 @@ export interface RateTries {
 let running: Promise<void> | null = null;
 
 /**
- * Fetches the exchange rates that are not cached yet, from the first session (at least 3 months back) to today, for
- * the currencies in Settings and in use. Runs when the app is opened, or when the user asks (`force`, no limit).
+ * Fetches the exchange rates that are not cached yet, from the start of the first session's year to today, for the
+ * currencies in Settings and in use. Runs when the app is opened, or when the user asks (`force`, no limit).
  * No timers, nothing in the background.
  */
 export function refreshRates(o: { now?: Date; force?: boolean } = {}): Promise<void> {
@@ -27,9 +28,13 @@ async function run(now: Date, force: boolean) {
   const today = toLocalIso(now).slice(0, 10);
   const { settings, sessions } = getState();
   const live = sessions.filter((s) => !s.deleted);
-  const start = live.map(sessionDay).reduce((a, b) => (b < a ? b : a), toLocalIso(monthsAgo(3, now)).slice(0, 10));
+  const first = live.map(sessionDay).reduce((a, b) => (b < a ? b : a), toLocalIso(monthsAgo(3, now)).slice(0, 10));
+  // Asked from 1 January: the request then tells the rate source the year of the first session, not the day.
+  const start = `${first.slice(0, 4)}-01-01`;
 
   for (const currency of new Set([...settings.currencies, settings.defaultCurrency, ...live.map((s) => s.currency)])) {
+    // Only real codes go out. Anything else is text from an imported file, and none of the rate source's business.
+    if (!isCurrencyCode(currency)) continue;
     const ranges = currency === PIVOT ? [] : missingRanges(getState().rates[currency], start, today);
     const saved = getState().rateTries;
     const counts = saved.day === today ? saved.counts : {};

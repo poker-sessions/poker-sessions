@@ -52,9 +52,10 @@ describe('refreshRates', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
     await refreshRates({ now: day(22) });
     expect(getState().rates).toEqual({});
-    vi.stubGlobal('fetch', vi.fn(async (u: string) => reply(u.includes('USD') ? [['2026-09-15', 'USD', 1.25], ['2026-12-21', 'USD', 1.6]] : [['2026-09-15', 'GBP', 0.8], ['2026-12-22', 'GBP', 0.8]])));
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => reply(u.includes('USD') ? [['2025-12-29', 'USD', 1.25], ['2026-12-21', 'USD', 1.6]] : [['2025-12-29', 'GBP', 0.8], ['2026-12-22', 'GBP', 0.8]])));
     await refreshRates({ now: day(22) });
-    expect(calls()).toEqual(['from=2026-09-15&to=2026-12-22&base=EUR&quotes=USD', 'from=2026-09-15&to=2026-12-22&base=EUR&quotes=GBP']);
+    // From a week before 1 January of the first session's year (here: of 3 months ago), not from the session's own day.
+    expect(calls()).toEqual(['from=2025-12-25&to=2026-12-22&base=EUR&quotes=USD', 'from=2025-12-25&to=2026-12-22&base=EUR&quotes=GBP']);
   });
 
   test('cached days survive a restart and are never fetched again', async () => {
@@ -95,5 +96,17 @@ describe('refreshRates', () => {
     expect(getState().rates.USD['2026-12-24']).toBe(2);
     expect(getState().rates.XXX).toBeUndefined();
     expect(getState().rateTries).toEqual({ day: '2026-12-24', counts: { USD: 1, GBP: 1, XXX: 1 } }); // a new day counts from 0
+  });
+
+  test('a request names the year of the first session, not its day; text that is not a currency code is never sent', async () => {
+    await saveSessions([
+      mk({ currency: 'USD', start: '2024-05-17T20:00:00+02:00' }),
+      mk({ currency: 'tilt, again', start: '2026-12-21T20:00:00+01:00' }), // a note that landed in the currency column of an import
+    ], 'setup');
+    vi.stubGlobal('fetch', vi.fn(async () => reply([])));
+    await refreshRates({ now: day(24), force: true });
+    expect(calls().filter((c) => c.endsWith('USD'))).toEqual(['from=2023-12-25&to=2025-12-28&base=EUR&quotes=USD']);
+    expect(calls().some((c) => /tilt|2024-05/.test(c))).toBe(false);
+    expect(Object.keys(getState().rateTries.counts)).not.toContain('tilt, again');
   });
 });

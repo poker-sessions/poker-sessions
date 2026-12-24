@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { sessionsCsv } from '../src/export';
+import { csvSafe, sessionsCsv } from '../src/export';
 import { importKey, splitNew } from '../src/import/importers';
 import { detectDateOrder, normalizeGame, parseDateTime, parseStakes, parseTable } from '../src/import/parse';
 import { archivePath, prepare, previewImport } from '../src/import/run';
@@ -110,6 +110,23 @@ describe('pipeline', () => {
 
     const again = previewImport(p, { dateOrder: 'ymd', currency: 'EUR' }, pv.fresh, DEFAULT_SETTINGS);
     expect(again).toMatchObject({ fresh: [], duplicates: 2 });
+  });
+
+  test('text a spreadsheet would run as a formula is exported with an apostrophe, and read back without it', () => {
+    const tricky = mk({ location: '=HYPERLINK("http://x","club")', game: '@home', notes: '-EV spot, +1 rebuy', cashOut: 0 });
+    const csv = sessionsCsv([tricky]);
+    const cells = parseTable(csv).rows[0];
+    expect(cells).toContain(`'=HYPERLINK("http://x","club")`);
+    expect(cells).toContain(`'@home`);
+    expect(cells).toContain(`'-EV spot, +1 rebuy`);
+    expect(cells).toContain('-300'); // the loss stays a number
+    expect([csvSafe('-45.50'), csvSafe('+12'), csvSafe(-45), csvSafe('300+300'), csvSafe('-45 or so')]).toEqual(['-45.50', '+12', -45, '300+300', `'-45 or so`]);
+
+    const p = prepare(csv);
+    expect(p.kind).toBe('table');
+    if (p.kind !== 'table') return;
+    const [back] = previewImport(p, { dateOrder: 'ymd', currency: 'EUR' }, [], DEFAULT_SETTINGS).fresh;
+    expect(back).toMatchObject({ location: tricky.location, game: tricky.game, notes: tricky.notes, cashOut: 0 });
   });
 
   test('backup JSON and unknown files', () => {

@@ -59,6 +59,10 @@
     `model/backup.ts`): one malformed entry stops the sync or the import with the reason, and nothing is saved or
     overwritten. A time stamp more than a day ahead counts as "now" (`notAhead` in `sync/merge.ts`), so it cannot beat
     every later edit for good. A screen that fails to draw shows a message and keeps the tab bar (`Screen` in `app.tsx`).
+  - The CSP no longer allows inline styles (nothing used them), and its comment says what it does not stop. Rate
+    requests start on 1 January of the first session's year and go out only for 3-letter codes (`rates/refresh.ts`).
+    The CSV export puts an apostrophe before text a spreadsheet would run as a formula (`csvSafe` in `export.ts`);
+    the own-CSV importer takes it off again.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

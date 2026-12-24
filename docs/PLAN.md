@@ -30,8 +30,10 @@ This is a **new project**. Working name `poker-sessions`, in `~/code/poker-sessi
 - **Stack**: TypeScript + Vite + Preact (small and fast on a phone), `vite-plugin-pwa` (manifest + offline service
   worker), `idb` (IndexedDB wrapper), PapaParse (CSV), Vitest (tests). The chart is plain inline SVG, with no chart library.
   Node comes from a new `flake.nix` (`nodejs_22`).
-- **Security**: every script is bundled into the app and none loads from a CDN. A strict CSP meta tag allows network access only to
-  `api.github.com`, which limits where a stolen token could be sent. Real exports are never committed to the public repo.
+- **Security**: every script is bundled into the app and none loads from a CDN. A strict CSP meta tag lets only the app's own
+  scripts run and allows network access only to `api.github.com` (and `api.frankfurter.dev` for exchange rates). That keeps
+  injected script out; it would not stop a script that did get in from sending a token away through the GitHub API itself.
+  Real exports are never committed to the public repo.
 
 ## Data model (`src/model/session.ts`)
 
