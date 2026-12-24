@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bbPer100, bbPerHour, byLocation, calendarMonths, cumulative, currenciesUsed, finished, groupBy, perHour, totals, winRate } from '../src/stats/stats';
+import { bbPer100, bbPerHour, byLocation, byStakes, calendarMonths, cumulative, currenciesUsed, finished, groupBy, perHour, totals, winRate } from '../src/stats/stats';
 import { stakesLabel } from '../src/model/session';
 import { mk } from './helpers';
 
@@ -83,4 +83,10 @@ test('byLocation keeps the currency played there, and counts places, not lines',
   expect(groups.map((g) => [g.key, g.currency, g.totals.profit])).toEqual([
     ['North', 'GBP', 30000], ['Ship (USD)', 'USD', -10000], ['Ship (EUR)', 'EUR', 0], ['Unknown', 'EUR', 1000],
   ]);
+});
+
+test('byStakes: the same blinds in two currencies are two stakes, each in its own', () => {
+  const blinds = { sb: 100, bb: 200 };
+  const groups = byStakes([mk({ blinds, currency: 'GBP', cashOut: 40000 }), mk({ blinds, currency: 'EUR', cashOut: 20000 }), mk({ blinds, currency: 'GBP', cashOut: 40000 })]);
+  expect(groups.map((g) => [g.key, g.currency, g.totals.profit])).toEqual([['£1/2 NLHE', 'GBP', 20000], ['€1/2 NLHE', 'EUR', -10000]]);
 });

@@ -1,9 +1,9 @@
 import { formatMoney } from '../model/money';
-import { stakesLabel, stakesWithCurrency, type Session } from '../model/session';
+import type { Session } from '../model/session';
 import { monthKey, monthLabel, yearKey } from '../model/time';
 import { combineForDisplay } from '../stats/combine';
 import { applyFilter } from '../stats/filter';
-import { bbPerHour, byLocation, cumulative, currenciesUsed, groupBy, perHour, totals, winRate, type Group } from '../stats/stats';
+import { bbPerHour, byLocation, byStakes, cumulative, groupBy, perHour, totals, winRate, type Group } from '../stats/stats';
 import type { AppState } from '../state';
 import { ConversionNotes, MissingRates } from './ConversionNotes';
 import { DatedChart } from './DatedChart';
@@ -19,8 +19,6 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
   const matching = applyFilter(st.sessions, st.filter);
   const c = combineForDisplay(matching, st.settings.defaultCurrency, st.rates);
   const { list, currency, rateOf } = c;
-  // From every session, not only the ones shown: the labels stay the same when a filter is on or rates are missing.
-  const severalCurrencies = currenciesUsed(st.sessions).length > 1;
   const places = byLocation(matching); // needs no exchange rates, so it has every session
   const t = totals(list, rateOf);
   const ph = perHour(t);
@@ -71,7 +69,7 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
           <ConversionNotes c={c} />
           <DatedChart points={cumulative(list, rateOf)} currency={currency} />
 
-          <Breakdown title="By stakes" currency={currency} groups={by(severalCurrencies ? stakesWithCurrency : stakesLabel).sort(mostPlayed)} open />
+          <Breakdown title="By stakes" currency={currency} groups={byStakes(matching)} open />
           <Breakdown title={`By location (${places.count})`} currency={currency} groups={places.groups.sort(mostPlayed)} />
           <Breakdown title="By game" currency={currency} groups={by((s) => s.game).sort(mostPlayed)} />
           {years()}

@@ -1,5 +1,5 @@
-import { stakesWithCurrency, type Session } from '../model/session';
-import { bbPer100, bbPerHour, currenciesUsed, groupBy, perHour, totals, type Totals } from '../stats/stats';
+import type { Session } from '../model/session';
+import { bbPer100, bbPerHour, byStakes, currenciesUsed, perHour, totals, type Totals } from '../stats/stats';
 import { coloredMoney, coloredRate, profitClass, roundUnits } from './util';
 
 /**
@@ -8,9 +8,7 @@ import { coloredMoney, coloredRate, profitClass, roundUnits } from './util';
  */
 export function StakesTable({ list, handsPerHour }: { list: Session[]; handsPerHour: number }) {
   const currencies = currenciesUsed(list);
-  const groups = currencies
-    .flatMap((currency) => groupBy(list.filter((s) => s.currency === currency), stakesWithCurrency).map((g) => ({ ...g, currency })))
-    .sort((a, b) => b.totals.sessions - a.totals.sessions || b.totals.minutes - a.totals.minutes);
+  const groups = byStakes(list);
 
   const row = (name: string, currency: string, t: Totals, cls = '') => {
     const ph = perHour(t), bbh = bbPerHour(t), bb100 = bbPer100(t, handsPerHour);

@@ -58,12 +58,22 @@ export function applyFilter(sessions: Session[], f: SessionFilter, now = new Dat
   });
 }
 
-/** The values to choose from, most played first. */
-export function filterOptions(sessions: Session[], field: ListField): { value: string; count: number }[] {
-  const n = new Map<string, number>();
-  for (const s of sessions) if (!s.deleted && s.cashOut !== undefined) n.set(VALUE_OF[field](s), (n.get(VALUE_OF[field](s)) ?? 0) + 1);
+/**
+ * The values to choose from, most played first: those in the sessions that match everything else in the filter. The
+ * field's own choices do not narrow it, so another value can be added. A chosen value stays, also when nothing matches
+ * it any more, so it can be switched off.
+ */
+export function filterOptions(sessions: Session[], field: ListField, f: SessionFilter = NO_FILTER, now?: Date): { value: string; count: number }[] {
+  const n = new Map<string, number>(f[field].map((v) => [v, 0]));
+  for (const s of applyFilter(sessions, { ...f, [field]: [] }, now)) n.set(VALUE_OF[field](s), (n.get(VALUE_OF[field](s)) ?? 0) + 1);
   return [...n].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
 }
+
+/** Won and lost, with how many of each match everything else in the filter. */
+export const resultOptions = (sessions: Session[], f: SessionFilter, now?: Date) =>
+  (['won', 'lost'] as const)
+    .map((value) => ({ value, count: applyFilter(sessions, { ...f, result: value }, now).length }))
+    .filter((o) => o.count || f.result === o.value);
 
 export const toggled = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 

@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { activeParts, filterOptions, isFiltered, NO_FILTER, RANGES, toggled, type ListField, type SessionFilter } from '../stats/filter';
+import { activeParts, filterOptions, isFiltered, NO_FILTER, RANGES, resultOptions, toggled, type ListField, type SessionFilter } from '../stats/filter';
 import { changeFilter, type AppState } from '../state';
 
 /** The period, always visible in Stats and inside the panel on the session list. */
@@ -24,8 +24,8 @@ const SHORT = 8;
 function Choices({ title, st, field }: { title: string; st: AppState; field: ListField }) {
   const [all, setAll] = useState(false);
   const f = st.filter;
-  const options = filterOptions(st.sessions, field);
-  if (options.length < 2 && !f[field].length) return null;
+  const options = filterOptions(st.sessions, field, f);
+  if (!options.length || (filterOptions(st.sessions, field).length < 2 && !f[field].length)) return null; // nothing to choose
   const shown = all ? options : options.filter((o, i) => i < SHORT || f[field].includes(o.value));
   return (
     <div>
@@ -45,11 +45,14 @@ function Choices({ title, st, field }: { title: string; st: AppState; field: Lis
   );
 }
 
-/** Filters for the session list and all of Stats. They share one filter, so the numbers always agree. */
+/** Filters for the session list and all of Stats. They share one filter, so the numbers always agree. Each one offers only what is
+ * left after the others. */
 export function FilterBar({ st, matching, ranges }: { st: AppState; matching: number; ranges?: boolean }) {
   const [open, setOpen] = useState(false);
   const f = st.filter;
-  const currencies = filterOptions(st.sessions, 'currencies').map((o) => o.value);
+  const several = filterOptions(st.sessions, 'currencies').length > 1 || f.currencies.length > 0;
+  const currencies = several ? filterOptions(st.sessions, 'currencies', f).map((o) => o.value) : [];
+  const results = resultOptions(st.sessions, f);
   const total = st.sessions.filter((s) => !s.deleted && s.cashOut !== undefined).length;
   if (!total) return null;
   // The currency chips and (in Stats) the period are already on screen.
@@ -62,7 +65,7 @@ export function FilterBar({ st, matching, ranges }: { st: AppState; matching: nu
         <button type="button" class={'chip filter-toggle' + (open ? ' open' : '')} aria-expanded={open} onClick={() => setOpen(!open)}>
           Filter {open ? '▴' : '▾'}
         </button>
-        {currencies.length > 1 && currencies.map((c) => (
+        {currencies.map((c) => (
           <button type="button" key={c} class={'chip currency' + (f.currencies.includes(c) ? ' on' : '')} aria-pressed={f.currencies.includes(c)}
             onClick={() => changeFilter((f) => ({ ...f, currencies: toggled(f.currencies, c) }))}>{c}</button>
         ))}
@@ -73,15 +76,15 @@ export function FilterBar({ st, matching, ranges }: { st: AppState; matching: nu
           <Choices title="Stakes" st={st} field="stakes" />
           <Choices title="Location" st={st} field="locations" />
           <Choices title="Game" st={st} field="games" />
-          <div>
+          {results.length > 0 && <div>
             <span class="label">Result</span>
             <div class="chips">
-              {(['won', 'lost'] as const).map((r) => (
+              {results.map(({ value: r, count }) => (
                 <button type="button" class={'chip' + (f.result === r ? ' on' : '')} aria-pressed={f.result === r}
-                  onClick={() => changeFilter((f) => ({ ...f, result: f.result === r ? '' : r }))}>{r === 'won' ? 'Won' : 'Lost'}</button>
+                  onClick={() => changeFilter((f) => ({ ...f, result: f.result === r ? '' : r }))}>{r === 'won' ? 'Won' : 'Lost'} <small>{count}</small></button>
               ))}
             </div>
-          </div>
+          </div>}
           <button type="button" class="btn small" onClick={() => setOpen(false)}>Done</button>
         </section>
       )}

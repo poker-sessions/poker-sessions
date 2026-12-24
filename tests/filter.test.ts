@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { combineForDisplay } from '../src/stats/combine';
-import { activeParts, applyFilter, filterOptions, isFiltered, NO_FILTER, type SessionFilter } from '../src/stats/filter';
+import { activeParts, applyFilter, filterOptions, isFiltered, NO_FILTER, resultOptions, type SessionFilter } from '../src/stats/filter';
 import { dateTicks, extremes, graphPoints, niceTicks } from '../src/stats/graph';
 import { totals } from '../src/stats/stats';
 import { mk } from './helpers';
@@ -38,6 +38,19 @@ describe('filter', () => {
   });
   test('options are counted, most played first, without deleted or running sessions', () => {
     expect(filterOptions(all, 'locations')).toEqual([{ value: 'North', count: 2 }, { value: 'South', count: 1 }]);
+  });
+  test('options are narrowed by the other filters, not by their own field', () => {
+    const f: SessionFilter = { ...NO_FILTER, stakes: ['£2/2'] };
+    expect(filterOptions(all, 'locations', f, NOW)).toEqual([{ value: 'South', count: 1 }]);
+    expect(filterOptions(all, 'currencies', f, NOW)).toEqual([{ value: 'GBP', count: 1 }]);
+    expect(filterOptions(all, 'stakes', f, NOW).map((o) => o.value)).toEqual(filterOptions(all, 'stakes').map((o) => o.value));
+    expect(filterOptions(all, 'games', { ...NO_FILTER, range: 'year' }, NOW)).toEqual([{ value: 'NLHE', count: 2 }]);
+    expect(resultOptions(all, f, NOW)).toEqual([{ value: 'lost', count: 1 }]);
+  });
+  test('a chosen value stays on offer when the other filters leave nothing of it', () => {
+    const f: SessionFilter = { ...NO_FILTER, stakes: ['£2/2'], locations: ['North'], result: 'won' };
+    expect(filterOptions(all, 'locations', f, NOW)).toEqual([{ value: 'North', count: 0 }]);
+    expect(resultOptions(all, f, NOW)).toEqual([{ value: 'won', count: 0 }]);
   });
   test('each active part can be removed on its own', () => {
     const f: SessionFilter = { ...NO_FILTER, range: '12m', stakes: ['€2/2', '£2/2'], result: 'won' };

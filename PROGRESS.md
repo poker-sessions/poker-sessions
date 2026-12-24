@@ -78,6 +78,9 @@
   shows the currency sign whenever there are sessions in several currencies, also with a filter on or rates missing. 170 tests.
 - 2026-12-24: Stats → By location shows each location in the currency played there, not converted (a line per currency
   where there are several), with the number of locations in the title (`byLocation` in `stats/stats.ts`). 171 tests.
+- 2026-12-24: each filter offers only what the other filters leave (`filterOptions`, `resultOptions` in `stats/filter.ts`); a
+  field's own choices do not narrow it, and a chosen value stays on offer. The overview's By stakes list is per currency,
+  not converted, like the By stakes tab (`byStakes`). 174 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

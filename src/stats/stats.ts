@@ -1,4 +1,4 @@
-import { durationMinutes, profit, type Blinds, type Session } from '../model/session';
+import { durationMinutes, profit, stakesWithCurrency, type Blinds, type Session } from '../model/session';
 
 /** The blind that bb/hr is measured in. The big blind, even when a third blind is present. */
 export const rateBlind = (b: Blinds) => b.bb;
@@ -89,6 +89,13 @@ export function groupBy(sessions: Session[], keyOf: (s: Session) => string, rate
     map.set(k, [...(map.get(k) ?? []), s]);
   }
   return [...map].map(([key, list]) => ({ key, totals: totals(list, rateOf) }));
+}
+
+/** Results per stake and game, most played first. The same blinds in two currencies are two stakes, nothing converted. */
+export function byStakes(sessions: Session[]): (Group & { currency: string })[] {
+  return currenciesUsed(sessions)
+    .flatMap((currency) => groupBy(sessions.filter((s) => s.currency === currency), stakesWithCurrency).map((g) => ({ ...g, currency })))
+    .sort((a, b) => b.totals.sessions - a.totals.sessions || b.totals.minutes - a.totals.minutes);
 }
 
 /**
