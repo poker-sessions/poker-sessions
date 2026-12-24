@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { formatDate, formatTime } from '../model/time';
 import { setGithub, type AppState } from '../state';
-import { describeError, GithubRepo } from '../sync/github';
+import { describeError, GithubRepo, tokenProblem } from '../sync/github';
 import { requestSync } from '../sync/sync';
 import { Field } from './fields';
 import { useNow } from './util';
@@ -26,7 +26,7 @@ export function SyncBadge({ st }: { st: AppState }) {
   } else if (sync.syncing) {
     text = 'Backing up…';
   } else if (sync.error) {
-    text = sync.error.kind === 'offline' ? `Offline · ${sync.pending} not backed up` : 'Backup failed';
+    text = sync.error.kind === 'offline' ? `Offline · ${sync.pending} not backed up` : sync.error.kind === 'public' ? 'Repo is public' : 'Backup failed';
     cls = sync.error.kind === 'offline' ? 'warn' : 'bad';
   } else if (sync.dirty) {
     text = `${sync.pending} not backed up`;
@@ -49,6 +49,8 @@ export function BackupSettings({ st }: { st: AppState }) {
   async function connect() {
     const cfg = { owner: owner.trim(), repo: repo.trim(), token: token.trim() };
     if (!cfg.owner || !cfg.repo || !cfg.token) return setMsg('Fill in all three fields.');
+    const problem = tokenProblem(cfg.token);
+    if (problem) return setMsg(problem);
     setBusy(true);
     setMsg('');
     try {
@@ -113,7 +115,8 @@ export function BackupSettings({ st }: { st: AppState }) {
           <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → new fine-grained token</a>.</li>
           <li>Repository access: <em>Only select repositories</em> → your data repo.</li>
           <li>Permissions → Repository permissions → <em>Contents: Read and write</em>.</li>
-          <li>Pick the longest expiry you are happy with, generate, copy, paste here.</li>
+          <li>Set an expiry, generate, copy, paste here.</li>
+          <li>Make a separate token for each device, so a lost phone means deleting one token.</li>
         </ol>
       </details>
       {msg && <div class="error">{msg}</div>}

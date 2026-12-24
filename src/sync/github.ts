@@ -7,9 +7,17 @@ export class GithubError extends Error {
   }
 }
 
-export type SyncErrorKind = 'offline' | 'auth' | 'notfound' | 'other';
+/** The data repo turned out to be public: backups stop until it is private again. */
+export class PublicRepoError extends Error {
+  constructor() {
+    super('The data repo is public: anyone can read your sessions. Backups are stopped. Make it private on GitHub, then sync again.');
+  }
+}
+
+export type SyncErrorKind = 'offline' | 'auth' | 'notfound' | 'public' | 'other';
 
 export function errorKind(e: unknown): SyncErrorKind {
+  if (e instanceof PublicRepoError) return 'public';
   if (e instanceof GithubError) {
     if (e.status === 0) return 'offline';
     if (e.status === 401 || e.status === 403) return 'auth';
@@ -41,6 +49,15 @@ export function fromBase64(b64: string): Uint8Array {
 export const utf8ToBase64 = (text: string) => toBase64(new TextEncoder().encode(text));
 export const base64ToUtf8 = (b64: string) => new TextDecoder().decode(fromBase64(b64));
 
+/**
+ * Only fine-grained tokens can be limited to one repo. A classic token ("ghp_...") reaches every repo of the account,
+ * so a token taken from this device would open all of them: those are refused. Returns what is wrong, or null.
+ */
+export function tokenProblem(token: string): string | null {
+  if (/^github_pat_\w+$/.test(token)) return null;
+  return 'Use a fine-grained token (it starts with "github_pat_") that can reach only the data repo. Other kinds, like classic "ghp_" tokens, give access to every repo you own.';
+}
+
 export interface RepoConfig {
   owner: string;
   repo: string;
@@ -54,6 +71,8 @@ export interface RepoFile {
 
 /** The parts of a repo the backup needs (an interface, so tests can use an in-memory fake). */
 export interface BackupRepo {
+  /** Asked before every backup, not only when connecting: a repo made public later must not keep receiving sessions. */
+  isPrivate(): Promise<boolean>;
   getFile(path: string): Promise<RepoFile | null>;
   putFile(path: string, content: string | Uint8Array, message: string, sha?: string): Promise<string>;
 }
@@ -88,6 +107,10 @@ export class GithubRepo implements BackupRepo {
     if (!res.ok) throw await errorFrom(res);
     const j = await res.json();
     return { fullName: j.full_name, private: !!j.private, canPush: j.permissions?.push };
+  }
+
+  async isPrivate(): Promise<boolean> {
+    return (await this.repoInfo()).private;
   }
 
   async getFile(path: string): Promise<RepoFile | null> {

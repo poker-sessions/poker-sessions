@@ -4,7 +4,7 @@ import type { Settings } from '../model/settings';
 import { nowIso } from '../model/time';
 import { applyRemote, getState, onLocalChange, setSync, type GithubConfig } from '../state';
 import * as db from '../store/db';
-import { describeError, errorKind, GithubError, GithubRepo, type BackupRepo } from './github';
+import { describeError, errorKind, GithubError, GithubRepo, PublicRepoError, type BackupRepo } from './github';
 import { merge } from './merge';
 
 export const BACKUP_PATH = 'sessions.json';
@@ -106,6 +106,7 @@ async function runOnce(): Promise<void> {
   await setSync({ ...start.sync, syncing: true });
   try {
     const repo = makeRepo(start.github);
+    if (!(await repo.isPrivate())) throw new PublicRepoError();
     await flushUploads(repo);
     await syncOnce({
       repo,

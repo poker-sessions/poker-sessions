@@ -53,6 +53,8 @@
   saved (`rateTries`, 5 a day; "Fetch now" ignores the limit). 156 tests.
 - 2026-12-24, security pass before the first push (README → Security has the reasons):
   - Deploy workflow: actions pinned to commits, the build job can only read the repo, `npm ci --ignore-scripts`.
+  - Backup: only fine-grained tokens connect (`tokenProblem` in `sync/github.ts`). Every sync first asks GitHub whether
+    the data repo is still private (`isPrivate`, `runOnce` in `sync.ts`) and stops with a "Repo is public" badge if not.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

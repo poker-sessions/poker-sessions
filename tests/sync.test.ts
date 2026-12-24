@@ -3,7 +3,7 @@ import { parseBackup, serializeBackup } from '../src/model/backup';
 import type { Session } from '../src/model/session';
 import { DEFAULT_SETTINGS, withGame, type Settings } from '../src/model/settings';
 import {
-  base64ToUtf8, errorKind, GithubError, GithubRepo, utf8ToBase64,
+  base64ToUtf8, errorKind, GithubError, GithubRepo, PublicRepoError, tokenProblem, utf8ToBase64,
 } from '../src/sync/github';
 import { BACKUP_PATH, syncOnce, type SyncDeps } from '../src/sync/sync';
 import { FakeRepo } from './fake-repo';
@@ -160,5 +160,21 @@ describe('GithubRepo (mocked fetch)', () => {
     const failing = (async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch;
     const e2 = await new GithubRepo(cfg, failing).getFile('x').catch((e) => e);
     expect(errorKind(e2)).toBe('offline');
+    expect(errorKind(new PublicRepoError())).toBe('public');
+  });
+
+  test('isPrivate asks GitHub each time', async () => {
+    const { fn, calls } = mockFetch([json(200, { full_name: 'me/poker-sessions-data', private: true }), json(200, { full_name: 'me/poker-sessions-data', private: false })]);
+    const repo = new GithubRepo(cfg, fn);
+    expect(await repo.isPrivate()).toBe(true);
+    expect(await repo.isPrivate()).toBe(false);
+    expect(calls.map((c) => c.url)).toEqual(Array(2).fill('https://api.github.com/repos/me/poker-sessions-data'));
+  });
+
+  test('only fine-grained tokens are accepted (a classic token reaches every repo of the account)', () => {
+    expect(tokenProblem('github_pat_EXAMPLE_only')).toBeNull();
+    for (const other of ['ghp_classicExample', 'gho_oauthExample', 'github_pat_', 'github_pat_two words', 'tok', '']) {
+      expect(tokenProblem(other)).toMatch(/fine-grained/);
+    }
   });
 });

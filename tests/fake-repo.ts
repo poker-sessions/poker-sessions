@@ -7,7 +7,12 @@ export class FakeRepo implements BackupRepo {
   failPuts: number[] = []; // statuses to throw on the next puts
   failGets: number[] = [];
   beforePut?: () => void;
+  private = true; // set to false: the repo was made public
   private n = 0;
+
+  async isPrivate(): Promise<boolean> {
+    return this.private;
+  }
 
   async getFile(path: string): Promise<RepoFile | null> {
     const fail = this.failGets.shift();

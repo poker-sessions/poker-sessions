@@ -25,18 +25,33 @@ works offline and keeps its data on the phone. Every save is also committed to a
 ## Set up the backup (once)
 
 1. On GitHub, create a **private** repo named `poker-sessions-data` (tick "Add a README").
-2. Create a fine-grained token at <https://github.com/settings/personal-access-tokens/new>:
+2. Create a fine-grained token at <https://github.com/settings/personal-access-tokens/new>, one for each device
+   (name it after the device), so a lost phone means deleting one token:
    - Repository access: **Only select repositories** → `poker-sessions-data`
    - Permissions → Repository permissions → **Contents: Read and write**
-   - Expiration: the longest you are comfortable with. When it expires, the badge says "Backup failed";
-     make a new token and connect again.
+   - Expiration: set one. When it expires, the badge says "Backup failed"; make a new token and connect again.
 3. In the app: Settings → Backup to GitHub → enter your GitHub user, the repo name and the token → **Connect**.
-   The app refuses a public repo.
+   The app refuses a public repo, and any token that is not a fine-grained one (a classic token reaches every repo
+   you own). Before every backup it checks that the repo is still private, and stops if it is not.
 
 What the backup contains: `sessions.json` (every session, one per line, so each commit's diff shows the change)
 and `imports/` (the original files you imported). The token stays on the phone. It is never in this repo.
 
 A new or reset phone: install the app, connect with a token, and every session comes back.
+
+## Security
+
+- **Give the app an address of its own.** Browser storage belongs to a whole site address (origin), and every GitHub
+  Pages site of one account shares `https://<user>.github.io`: any other Pages site there could read this app's token
+  and sessions. Publish this repo from a GitHub organization that has no other Pages site
+  (`https://<org>.github.io/poker-sessions/`), or give it a custom domain (then `BASE` in `vite.config.ts` is `/`).
+  At the least, keep Pages off in every other repo of the account.
+- **The token** is kept in the browser on that device and sent to `api.github.com` only. If a device is lost, delete
+  its token at <https://github.com/settings/personal-access-tokens>.
+- **Whatever is deployed can read the token.** The deploy workflow pins its actions to commits and runs no npm install
+  scripts. Protect the account (two-factor or a passkey) and the `main` branch.
+- **Other software on the device.** Browser extensions that can read every site can read the token too. On a computer,
+  use a browser profile without them.
 
 ## Exchange rates
 

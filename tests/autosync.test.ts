@@ -42,3 +42,22 @@ test('queued import files are uploaded before the sessions', async () => {
   await requestSync();
   expect(repo.files.get('imports/2026-12-19-pbt-export.csv')?.text).toBe('a,b\n1,2\n');
 });
+
+test('a data repo that has become public gets nothing more, until it is private again', async () => {
+  repo.private = false;
+  const commits = repo.commits.length;
+  await queueUpload({ path: 'imports/2026-12-20-csv-more.csv', content: 'a,b\n3,4\n', message: 'Import: raw file' });
+  await saveSession(mk({ id: 'x3' }), 'Save: x3');
+  await requestSync();
+  expect(repo.commits).toHaveLength(commits);
+  expect(repo.files.has('imports/2026-12-20-csv-more.csv')).toBe(false);
+  expect(getState().sync).toMatchObject({ dirty: true, pending: 1 });
+  expect(getState().sync.error).toMatchObject({ kind: 'public', text: expect.stringMatching(/public/) });
+
+  repo.private = true;
+  await requestSync();
+  expect(getState().sync).toMatchObject({ dirty: false, pending: 0 });
+  expect(getState().sync.error).toBeUndefined();
+  expect(repo.files.has('imports/2026-12-20-csv-more.csv')).toBe(true);
+  expect(repo.commits.at(-1)!.message).toBe('Save: x3');
+});
