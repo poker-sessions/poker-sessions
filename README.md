@@ -96,4 +96,6 @@ nix develop -c node scripts/screenshots.mjs http://127.0.0.1:5317/poker-sessions
 ```
 
 Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`; Settings → Pages → Source: GitHub Actions).
-Real exports used for testing go in `fixtures/private/` (gitignored). This repo is public.
+This repo is public, so real exports are never kept in this folder. `tests/private.test.ts` checks the importers
+against the ones in the private data repo (`../poker-sessions-data/imports`, or `POKER_DATA_DIR/imports`) when that
+folder exists, and is skipped otherwise.

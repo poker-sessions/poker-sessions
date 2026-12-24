@@ -63,6 +63,11 @@
     requests start on 1 January of the first session's year and go out only for 3-letter codes (`rates/refresh.ts`).
     The CSV export puts an apostrophe before text a spreadsheet would run as a formula (`csvSafe` in `export.ts`);
     the own-CSV importer takes it off again.
+  - Real exports are no longer kept in this folder. `tests/private.test.ts` reads them from the data repo
+    (`../poker-sessions-data/imports`, or `POKER_DATA_DIR`) and is skipped where they are absent. Before, `npm test`
+    failed in a fresh clone ("No test suite found"), which would have stopped the first deploy.
+  - The history was rewritten to take out facts about the real data. **Do not write such facts (counts, dates, places,
+    amounts, stakes) here, in comments, in tests or in commit messages.** 166 tests (164 in a fresh clone).
 
 ## Next
 - UX fixes after the first real sessions on the phone.
@@ -74,3 +79,12 @@
   Settings → Pages → Source: GitHub Actions, and a **private** `poker-sessions-data` repo: push the local
   `~/code/poker-sessions-data` there (README has the token steps). The backup has not yet run against real GitHub.
 - The totals Poker Manager and PBT show, to compare with the import (not given yet).
+- Before the first push, decide where the app is served from. Every Pages site of one account shares
+  `<user>.github.io`, and with it this app's stored token and sessions (README → Security). Best: a free organization
+  that holds only this repo. Or a custom domain (`BASE` in `vite.config.ts` becomes `/`). At least: Pages stays off in
+  every other repo of the account.
+- Create the data repo private in one step, then check it:
+  `gh repo create poker-sessions-data --private --source ~/code/poker-sessions-data --push`, then
+  `gh repo view poker-sessions-data --json visibility`.
+- On GitHub: two-factor or a passkey; protect `main`; Actions → allow only actions created by GitHub; look through
+  Settings → Applications for apps with access to all repositories. One token per device, each with an expiry.
