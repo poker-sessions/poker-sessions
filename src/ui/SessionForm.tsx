@@ -1,11 +1,10 @@
 import { useState } from 'preact/hooks';
-import { formatMoney } from '../model/money';
 import { durationMinutes, isRunning, newSession, profit, validate, type Session } from '../model/session';
 import { visibleGames } from '../model/settings';
 import { formatDuration, fromInputValue, toInputValue, toLocalIso } from '../model/time';
 import { deleteSession, saveMessage, saveSession, type AppState } from '../state';
 import { BlindsInput, CurrencyPicker, Field, GamePicker, LocationInput, MoneyInput } from './fields';
-import { go, profitClass, recentBlinds, recentLocations } from './util';
+import { coloredMoney, go, profitClass, recentBlinds, recentLocations } from './util';
 
 /** A past session, defaulting to the last-used location and stakes, ending now after 4 hours. */
 function blank(st: AppState): Session {
@@ -101,7 +100,7 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
 
       {p !== undefined && (
         <div class={'result ' + profitClass(p)}>
-          {formatMoney(p, d.currency, { signed: true })}
+          {coloredMoney(p, d.currency)}
           {d.end && <span class="result-sub"> in {formatDuration(durationMinutes(d))}</span>}
         </div>
       )}

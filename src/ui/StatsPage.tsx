@@ -11,7 +11,7 @@ import { FilterBar } from './FilterBar';
 import { GraphView } from './GraphView';
 import { StakesTable } from './StakesTable';
 import { Tile } from './Tile';
-import { profitClass, roundUnits, signedRate } from './util';
+import { coloredMoney, coloredRate, profitClass, roundUnits } from './util';
 
 const VIEWS = [['', 'Overview'], ['graph', 'Graph'], ['stakes', 'By stakes']];
 
@@ -24,7 +24,8 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
   const bbh = bbPerHour(t);
   const wr = winRate(t);
   // Converted amounts are close, not exact to the cent, so they show whole units.
-  const money = (cents: number, signed = false) => formatMoney(c.foreign.length ? roundUnits(cents) : cents, currency, { signed });
+  const shown = (cents: number) => (c.foreign.length ? roundUnits(cents) : cents);
+  const result = (cents: number) => coloredMoney(shown(cents), currency);
   const by = (keyOf: (s: Session) => string) => groupBy(list, keyOf, rateOf);
   const mostPlayed = (a: Group, b: Group) => b.totals.sessions - a.totals.sessions;
   const newest = (a: Group, b: Group) => b.key.localeCompare(a.key);
@@ -54,14 +55,14 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
         <>
           <MissingRates st={st} c={c} />
           <div class="tiles">
-            <Tile label="Profit" value={money(t.profit, true)} cls={profitClass(t.profit)} />
-            <Tile label="Per hour" value={ph === undefined ? '–' : money(roundUnits(ph), true)} cls={profitClass(ph)} />
-            <Tile label="bb / hour" value={bbh === undefined ? '–' : signedRate(bbh)} cls={profitClass(bbh)} />
+            <Tile label="Profit" value={result(t.profit)} cls={profitClass(t.profit)} />
+            <Tile label="Per hour" value={ph === undefined ? '–' : result(roundUnits(ph))} cls={profitClass(ph)} />
+            <Tile label="bb / hour" value={bbh === undefined ? '–' : coloredRate(bbh)} cls={profitClass(bbh)} />
             <Tile label="Hours" value={(t.minutes / 60).toFixed(t.minutes < 600 ? 1 : 0)} />
             <Tile label="Sessions" value={String(t.sessions)} />
             <Tile label="Winning" value={wr === undefined ? '–' : `${Math.round(wr * 100)}%`} />
-            {t.expenses > 0 && <Tile label="After expenses" value={money(t.profit - t.expenses, true)} cls={profitClass(t.profit - t.expenses)} />}
-            {t.expenses > 0 && <Tile label="Expenses" value={money(t.expenses)} />}
+            {t.expenses > 0 && <Tile label="After expenses" value={result(t.profit - t.expenses)} cls={profitClass(t.profit - t.expenses)} />}
+            {t.expenses > 0 && <Tile label="Expenses" value={formatMoney(shown(t.expenses), currency)} />}
           </div>
 
           <ConversionNotes c={c} />
@@ -92,8 +93,8 @@ function Breakdown(props: { title: string; currency: string; groups: Group[]; op
                 <td>{props.label ? props.label(key) : key}</td>
                 <td>{t.sessions}</td>
                 <td>{Math.round(t.minutes / 60)}</td>
-                <td class={profitClass(t.profit)}>{formatMoney(roundUnits(t.profit), props.currency, { signed: true })}</td>
-                <td class={profitClass(ph)}>{ph === undefined ? '–' : formatMoney(roundUnits(ph), props.currency, { signed: true })}</td>
+                <td class={profitClass(t.profit)}>{coloredMoney(roundUnits(t.profit), props.currency)}</td>
+                <td class={profitClass(ph)}>{ph === undefined ? '–' : coloredMoney(roundUnits(ph), props.currency)}</td>
               </tr>
             );
           })}

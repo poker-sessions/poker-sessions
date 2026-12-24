@@ -71,6 +71,8 @@
 - 2026-12-24: the Stats overview chart is placed by date and has money and date scales (`ui/DatedChart.tsx`; axes shared
   with the Graph tab in `ui/Axes.tsx`). Date labels go from years down to months, weeks or days with the period
   (`dateTicks`). `ProfitChart` is now only the small line in the last 3 months card. 168 tests.
+- 2026-12-24: results shown in green or red have no plus or minus, as the user asked (`coloredMoney`, `coloredRate` in
+  `ui/util.ts`). Amounts without a color keep the minus (`formatMoney`, `formatRate`); no plus anywhere in the app.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

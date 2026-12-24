@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { formatMoney } from '../model/money';
 import { formatStakes, type Blinds, type Session } from '../model/session';
 
 /** Current hash route split into parts: "#/session/abc" → ["session", "abc"]. */
@@ -65,10 +66,14 @@ export const sessionCount = (n: number, currency = '') => `${n} ${currency && cu
 /** Money rounded to whole units, for tables. */
 export const roundUnits = (cents: number) => Math.round(cents / 100) * 100;
 
-/** "+5.0", "−1.5", "0.0"; from 100 up without decimals: "−140" */
-export function signedRate(n: number): string {
+/** "5.0", "−1.5", "0.0"; from 100 up without decimals: "−140" */
+export function formatRate(n: number): string {
   const text = Math.abs(n).toFixed(Math.abs(n) >= 100 ? 0 : 1);
-  return (Number(text) === 0 ? '' : n > 0 ? '+' : '−') + text;
+  return (n < 0 && Number(text) !== 0 ? '−' : '') + text;
 }
 
+// Results in green (won) or red (lost). The color says which, so the amount has no sign: always use these two
+// together with `profitClass`, and `formatMoney` or `formatRate` where there is no color.
 export const profitClass = (cents?: number) => (cents === undefined ? '' : cents > 0 ? 'pos' : cents < 0 ? 'neg' : '');
+export const coloredMoney = (cents: number, currency: string) => formatMoney(Math.abs(cents), currency);
+export const coloredRate = (n: number) => formatRate(Math.abs(n));

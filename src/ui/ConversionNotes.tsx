@@ -28,8 +28,8 @@ export function ConversionNotes({ c }: { c: Combined }) {
         const raw = mine.reduce((a, s) => a + profit(s)!, 0);
         return (
           <p key={cur} class="hint">
-            Includes <span class="nb">{formatMoney(raw, cur, { signed: true })}</span> from {sessionCount(mine.length, cur)}, counted
-            as <span class="nb">{formatMoney(roundUnits(totals(mine, rateOf).profit), currency, { signed: true })}</span> at each day's exchange rate.
+            Includes <span class="nb">{formatMoney(raw, cur)}</span> from {sessionCount(mine.length, cur)}, counted
+            as <span class="nb">{formatMoney(roundUnits(totals(mine, rateOf).profit), currency)}</span> at each day's exchange rate.
           </p>
         );
       })}

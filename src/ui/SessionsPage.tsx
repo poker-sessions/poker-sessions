@@ -5,7 +5,7 @@ import type { AppState } from '../state';
 import { applyFilter } from '../stats/filter';
 import { FilterBar } from './FilterBar';
 import { ThreeMonths } from './ThreeMonths';
-import { profitClass } from './util';
+import { coloredMoney, profitClass } from './util';
 
 export function SessionsPage({ st }: { st: AppState }) {
   const list = st.sessions.filter((s) => !s.deleted).sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
@@ -53,7 +53,7 @@ export function SessionsPage({ st }: { st: AppState }) {
             <h2 class="month">
               <span>{monthLabel(key)}</span>
               {currencies.size === 1 && (
-                <span class={profitClass(sum)}>{formatMoney(sum, items[0].currency, { signed: true })}</span>
+                <span class={profitClass(sum)}>{coloredMoney(sum, items[0].currency)}</span>
               )}
             </h2>
             <ul class="list">
@@ -77,7 +77,7 @@ function SessionRow({ s }: { s: Session }) {
             {formatDate(s.start)} · {stakesLabel(s)} · {formatDuration(durationMinutes(s))}
           </div>
         </div>
-        <div class={'amount ' + profitClass(p)}>{p === undefined ? '…' : formatMoney(p, s.currency, { signed: true })}</div>
+        <div class={'amount ' + profitClass(p)}>{p === undefined ? '…' : coloredMoney(p, s.currency)}</div>
       </a>
     </li>
   );

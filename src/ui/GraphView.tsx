@@ -5,7 +5,7 @@ import type { Combined } from '../stats/combine';
 import { dateTicks, extremes, graphPoints, niceTicks, type XAxis } from '../stats/graph';
 import { Axes, dateLabelsThatFit, scales, useWidth } from './Axes';
 import { Tile } from './Tile';
-import { profitClass, roundUnits, sessionCount } from './util';
+import { coloredMoney, profitClass, roundUnits, sessionCount } from './util';
 
 const AXES: [XAxis, string][] = [['date', 'By date'], ['sessions', 'By sessions'], ['hours', 'By hours']];
 const H = 280;
@@ -20,7 +20,8 @@ export function GraphView({ c }: { c: Combined }) {
 
   const points = graphPoints(c.list, axis, c.rateOf);
   const { peak, low, downswing } = extremes(points);
-  const money = (cents: number, signed = true) => formatMoney(roundUnits(cents), c.currency, { signed });
+  const money = (cents: number) => formatMoney(roundUnits(cents), c.currency);
+  const result = (cents: number) => <span class={'nb ' + profitClass(roundUnits(cents))}>{coloredMoney(roundUnits(cents), c.currency)}</span>;
 
   const x0 = axis === 'date' ? points[0].x : 0;
   const x1 = Math.max(points[points.length - 1].x, x0 + 1);
@@ -53,11 +54,11 @@ export function GraphView({ c }: { c: Combined }) {
   return (
     <>
       <section class="card graph">
-        <div class="trend-total"><span class={profitClass(at.total)}>{money(at.total)}</span></div>
+        <div class="trend-total">{result(at.total)}</div>
         <div class="row-sub graph-readout" aria-live="polite">
           {index === null
             ? `${sessionCount(points.length)}, ${day.format(new Date(points[0].session.start))} to ${day.format(new Date(s.start))}`
-            : <>{day.format(new Date(s.start))} · {s.location || 'Unknown'} · {stakesLabel(s)} · <span class="nb">{money(at.change)}</span></>}
+            : <>{day.format(new Date(s.start))} · {s.location || 'Unknown'} · {stakesLabel(s)} · {result(at.change)}</>}
         </div>
         <svg ref={svg} width="100%" height={H} tabIndex={0} role="img" aria-label="Cumulative profit. Use the left and right arrow keys to read each session."
           onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => setPicked(null)} onPointerCancel={() => setPicked(null)} onKeyDown={keys} onBlur={() => setPicked(null)}>

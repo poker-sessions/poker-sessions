@@ -1,4 +1,3 @@
-import { formatMoney } from '../model/money';
 import { monthsAgo } from '../model/time';
 import { combine } from '../stats/combine';
 import { bbPerHour, calendarMonths, cumulative, finished, perHour, totals } from '../stats/stats';
@@ -6,7 +5,7 @@ import type { AppState } from '../state';
 import { ConversionNotes, MissingRates } from './ConversionNotes';
 import { ProfitChart } from './ProfitChart';
 import { Tile } from './Tile';
-import { profitClass, roundUnits, sessionCount, signedRate } from './util';
+import { coloredMoney, formatRate, profitClass, roundUnits, sessionCount } from './util';
 
 const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
 
@@ -25,7 +24,7 @@ export function ThreeMonths({ st }: { st: AppState }) {
   const c = combine(recent, to, st.rates);
   const { list, rateOf } = c;
   // Converted amounts are close, not exact to the cent, so they show whole units.
-  const money = (cents: number) => formatMoney(c.foreign.length ? roundUnits(cents) : cents, to, { signed: true });
+  const money = (cents: number) => coloredMoney(c.foreign.length ? roundUnits(cents) : cents, to);
   const t = totals(list, rateOf);
   const ph = perHour(t);
   const bbh = bbPerHour(t);
@@ -39,12 +38,12 @@ export function ThreeMonths({ st }: { st: AppState }) {
           <div class="trend-total">
             <span class={profitClass(t.profit)}>{money(t.profit)}</span>
             {ph !== undefined && (
-              <span class={'trend-hourly ' + profitClass(roundUnits(ph))}>{formatMoney(roundUnits(ph), to, { signed: true })}/hr</span>
+              <span class={'trend-hourly ' + profitClass(roundUnits(ph))}>{coloredMoney(roundUnits(ph), to)}/hr</span>
             )}
           </div>
           <div class="row-sub">
             {sessionCount(t.sessions)} · {Math.round(t.minutes / 60)} h
-            {bbh !== undefined && <> · {signedRate(bbh)} bb/hr</>}
+            {bbh !== undefined && <> · {formatRate(bbh)} bb/hr</>}
           </div>
           <ProfitChart points={cumulative(list, rateOf)} dates={{ from, to: now.getTime() }} />
           <div class="two trend-months">

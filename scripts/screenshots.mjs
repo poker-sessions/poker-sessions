@@ -224,10 +224,10 @@ try {
   await click('End session');
   await fill('Cash-out', '1250');
   await shot('04-end');
-  check((await text('.result')).includes('350'), 'result shows +350');
+  check((await text('.result')).includes('350'), 'result shows 350');
   await click('Save session');
   await waitFor(`location.hash === '#/'`, 'back on the session list');
-  check((await text('.list .row .amount')).includes('350'), 'newest session shows +350');
+  check((await text('.list .row .amount')).includes('350'), 'newest session shows 350');
 
   await route('#/live');
   await waitFor(`!!document.querySelector('form')`, 'start form');

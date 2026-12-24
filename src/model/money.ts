@@ -66,14 +66,13 @@ function formatter(currency: string, digits: number): Intl.NumberFormat | null {
   return formatters.get(key)!;
 }
 
-/** "€250", "−€45.50", or with signed: "+€250". Whole amounts show no decimals. */
-export function formatMoney(cents: number, currency: string, opts: { signed?: boolean } = {}): string {
+/** "€250", "−€45.50". Whole amounts show no decimals. Results shown in green or red go through `coloredMoney`. */
+export function formatMoney(cents: number, currency: string): string {
   const whole = cents % 100 === 0;
   const abs = Math.abs(cents) / 100;
   const f = formatter(currency, whole ? 0 : 2);
   const body = f ? f.format(abs) : `${abs.toFixed(whole ? 0 : 2)} ${currency}`;
-  const sign = cents < 0 ? '−' : opts.signed && cents > 0 ? '+' : '';
-  return sign + body;
+  return (cents < 0 ? '−' : '') + body;
 }
 
 /** The sign in front of an amount: "€", "£", "CHF " */

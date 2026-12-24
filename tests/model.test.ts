@@ -5,6 +5,7 @@ import { DEFAULT_SETTINGS, mergeSettings, parseHandsPerHour, withCurrency, withG
 import { fromInputValue, formatDuration, monthsAgo, toInputValue, toLocalIso } from '../src/model/time';
 import { parseBackup, serializeBackup } from '../src/model/backup';
 import { mk } from './helpers';
+import { coloredMoney, coloredRate, formatRate } from '../src/ui/util';
 
 describe('parseMoney', () => {
   test.each([
@@ -45,7 +46,8 @@ describe('money formatting', () => {
     expect(formatMoney(25000, 'EUR')).toMatch(/250/);
     expect(formatMoney(25000, 'EUR')).not.toMatch(/\.00|,00/);
     expect(formatMoney(-4550, 'GBP')).toMatch(/^−.*45[.,]50/);
-    expect(formatMoney(100, 'USD', { signed: true })).toMatch(/^\+/);
+    expect(coloredMoney(-4550, 'GBP')).toBe(formatMoney(4550, 'GBP')); // red already says it is a loss
+    expect([formatRate(5), formatRate(-1.52), formatRate(-0.01), coloredRate(-140.4)]).toEqual(['5.0', '−1.5', '0.0', '140']);
     expect(formatMoney(100, 'CHF')).toMatch(/CHF/);
   });
   test('plainSigned', () => {

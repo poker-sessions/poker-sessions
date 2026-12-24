@@ -5,7 +5,7 @@ import { visibleGames } from '../model/settings';
 import { formatClock, formatTime, fromInputValue, nowIso } from '../model/time';
 import { describeSession, saveMessage, saveSession, setLastUsed, type AppState } from '../state';
 import { BlindsInput, CurrencyPicker, Field, GamePicker, LocationInput, MoneyInput } from './fields';
-import { go, profitClass, recentBlinds, recentLocations, useNow } from './util';
+import { coloredMoney, go, profitClass, recentBlinds, recentLocations, useNow } from './util';
 
 export function LivePage({ st }: { st: AppState }) {
   const running = st.sessions.find(isRunning);
@@ -129,7 +129,7 @@ function Running({ s }: { s: Session }) {
           <Field label="Cash-out"><MoneyInput value={cashOut} onChange={setCashOut} autoFocus placeholder="Chips you leave with" /></Field>
           {cashOut !== undefined && (
             <div class={'result ' + profitClass(cashOut - invested)}>
-              {formatMoney(cashOut - invested, s.currency, { signed: true })}
+              {coloredMoney(cashOut - invested, s.currency)}
             </div>
           )}
           <Field label="Tips and expenses" hint="Optional. Stats show profit before and after these.">

@@ -3,11 +3,10 @@ import type { Importer } from '../import/importers';
 import { guessMapping, guessSource, mappedImporter, mappingProblems, ROLES, SOURCE_LABELS, type Mapping, type Role } from '../import/mapped';
 import type { DateOrder, Table } from '../import/parse';
 import { applyBackupFile, applyImport, prepare, previewImport, withImporter, type Prepared } from '../import/run';
-import { formatMoney } from '../model/money';
 import { formatDate } from '../model/time';
 import type { AppState } from '../state';
 import { CurrencyPicker, Field } from './fields';
-import { profitClass, sizeClass } from './util';
+import { coloredMoney, profitClass, sizeClass } from './util';
 
 type FileText = { name: string; text: string };
 
@@ -169,7 +168,7 @@ function Preview(props: { st: AppState; prep: Extract<Prepared, { kind: 'table' 
         <div class="tile"><div class="tile-label">Skipped</div><div class="tile-value">{preview.result.skipped.length}</div></div>
         <div class="tile"><div class="tile-label">Hours</div><div class="tile-value">{Math.round(preview.summary.minutes / 60)}</div></div>
         {Object.entries(preview.summary.profit).map(([c, p]) => {
-          const v = formatMoney(p, c, { signed: true });
+          const v = coloredMoney(p, c);
           return <div class="tile"><div class="tile-label">Profit {c}</div><div class={'tile-value ' + profitClass(p) + sizeClass(v)}>{v}</div></div>;
         })}
       </div>
