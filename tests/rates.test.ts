@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { addDays, missingRanges, rateOn, type RateCache } from '../src/rates/rates';
-import { MAX_TRIES, refreshRates } from '../src/rates/refresh';
+import { MAX_TRIES, refreshRates, refreshRatesAfterImport } from '../src/rates/refresh';
 import { getState, loadState, saveSessions } from '../src/state';
 import { mk } from './helpers';
 
@@ -96,6 +96,29 @@ describe('refreshRates', () => {
     expect(getState().rates.USD['2026-12-24']).toBe(2);
     expect(getState().rates.XXX).toBeUndefined();
     expect(getState().rateTries).toEqual({ day: '2026-12-24', counts: { USD: 1, GBP: 1, XXX: 1 } }); // a new day counts from 0
+  });
+
+  test('a failed request says why, until one works', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => {
+      if (u.includes('GBP')) throw new TypeError('NetworkError');
+      return u.includes('XXX') ? new Response('{}', { status: 422 }) : reply([]);
+    }));
+    await refreshRates({ now: day(26), force: true });
+    expect(Object.keys(getState().rateErrors).sort()).toEqual(['GBP', 'XXX']);
+    expect(getState().rateErrors.GBP).toContain('api.frankfurter.dev');
+    expect(getState().rateErrors.XXX).toContain('422');
+    vi.stubGlobal('fetch', vi.fn(async () => reply([])));
+    await refreshRates({ now: day(26), force: true });
+    expect(getState().rateErrors).toEqual({});
+  });
+
+  test('after an import, the older days are asked for even when a request was already on its way', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { await new Promise((r) => setTimeout(r, 5)); return reply([]); }));
+    const first = refreshRates({ force: true });
+    await saveSessions([mk({ currency: 'CHF', start: '2025-05-17T20:00:00+02:00' })], 'import');
+    await refreshRatesAfterImport();
+    await first;
+    expect(calls().some((c) => c.startsWith('from=2024-12-25&') && c.endsWith('CHF'))).toBe(true);
   });
 
   test('a request names the year of the first session, not its day; text that is not a currency code is never sent', async () => {

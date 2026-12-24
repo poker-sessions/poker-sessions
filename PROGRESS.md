@@ -73,6 +73,9 @@
   (`dateTicks`). `ProfitChart` is now only the small line in the last 3 months card. 168 tests.
 - 2026-12-24: results shown in green or red have no plus or minus, as the user asked (`coloredMoney`, `coloredRate` in
   `ui/util.ts`). Amounts without a color keep the minus (`formatMoney`, `formatRate`); no plus anywhere in the app.
+- 2026-12-24: exchange rates are also fetched after an import (`refreshRatesAfterImport`), and the "Not counted" note says
+  why the last try failed (`rateErrors`, not saved), including that an add-on may block the request. Stats → By stakes
+  shows the currency sign whenever there are sessions in several currencies, also with a filter on or rates missing. 170 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

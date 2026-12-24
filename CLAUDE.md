@@ -16,7 +16,7 @@
   a backup file goes through `parseBackup` before it is used.
 - Money is integer cents everywhere. Sessions in one currency are shown in it, exact. A mix is added up in the
   default currency, each session at its own day's rate (`src/stats/combine.ts`). Rates (`src/rates/`) are fetched only when
-  the app is opened or the user asks, with a saved limit of tries per day: no timers, no background tasks.
+  the app is opened, after an import, or when the user asks, with a saved limit of tries per day: no timers, no background tasks.
 - No runtime dependencies from CDNs; the CSP in `vite.config.ts` allows network access to `api.github.com` (backup)
   and `api.frankfurter.dev` (exchange rates) only.
 - Toolchain: Nix flake dev shell (`flake.nix`). Run commands as `nix develop -c npm test` (or `direnv exec . npm test`

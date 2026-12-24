@@ -4,6 +4,7 @@ import { guessMapping, guessSource, mappedImporter, mappingProblems, ROLES, SOUR
 import type { DateOrder, Table } from '../import/parse';
 import { applyBackupFile, applyImport, prepare, previewImport, withImporter, type Prepared } from '../import/run';
 import { formatDate } from '../model/time';
+import { refreshRatesAfterImport } from '../rates/refresh';
 import type { AppState } from '../state';
 import { CurrencyPicker, Field } from './fields';
 import { coloredMoney, profitClass, sizeClass } from './util';
@@ -28,6 +29,7 @@ export function ImportPage({ st }: { st: AppState }) {
     setDone(message);
     setPrep(null);
     setFile(null);
+    void refreshRatesAfterImport();
   };
 
   return (

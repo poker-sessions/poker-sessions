@@ -34,6 +34,7 @@ export interface AppState {
   lastUsed: LastUsed | null;
   rates: RateCache; // exchange rates, device only
   rateTries: RateTries; // device only
+  rateErrors: Record<string, string>; // currency → why its last request failed; not saved
   filter: SessionFilter; // not saved: opening the app starts without one
 }
 
@@ -48,6 +49,7 @@ let state: AppState = {
   lastUsed: null,
   rates: {},
   rateTries: { day: '', counts: {} },
+  rateErrors: {},
   filter: NO_FILTER,
 };
 const listeners = new Set<(s: AppState) => void>();
@@ -172,6 +174,12 @@ export async function saveRates(currency: string, days: Record<string, number>):
 export async function saveRateTries(rateTries: RateTries): Promise<void> {
   set({ rateTries });
   await db.setKv('rateTries', rateTries);
+}
+
+/** Remembers why a currency's request failed, or with no reason that it worked. */
+export function setRateError(currency: string, reason?: string) {
+  const { [currency]: _old, ...others } = state.rateErrors;
+  set({ rateErrors: reason ? { ...others, [currency]: reason } : others });
 }
 
 /** Takes a function, so quick taps build on each other instead of on what was last drawn. */

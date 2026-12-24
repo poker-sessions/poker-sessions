@@ -9,10 +9,11 @@ import { roundUnits, sessionCount } from './util';
 /** Says which sessions are missing from the total. Goes above the numbers in Stats, so they never look complete. */
 export function MissingRates({ st, c }: { st: AppState; c: Combined }) {
   if (!c.left.length) return null;
+  const failed = [...new Set([...currenciesUsed(c.left), c.currency].map((cur) => st.rateErrors[cur]).filter(Boolean))];
   return (
     <p class="hint warn">
       Not counted: {currenciesUsed(c.left).map((cur) => sessionCount(c.left.filter((s) => s.currency === cur).length, cur)).join(', ')}. The
-      exchange rates are missing. The app fetches them when you open it, up to {MAX_TRIES} tries a day
+      exchange rates are missing. {failed.map((why) => `The last try failed: ${why}. `)}The app fetches them when you open it, up to {MAX_TRIES} tries a day
       ({Math.max(0, ...Object.values(st.rateTries.counts))} today). <button type="button" class="link inline" onClick={() => void refreshRates({ force: true })}>Fetch now</button>
     </p>
   );

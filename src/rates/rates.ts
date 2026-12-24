@@ -51,11 +51,14 @@ export function missingRanges(days: Record<string, number> | undefined, start: s
   ];
 }
 
-/** Throws when offline or when the currency is unknown. */
+/** The service answered, but not with rates. The message is shown to the user. */
+export class RateError extends Error {}
+
+/** Throws when offline or blocked, and a RateError when the currency is unknown or the service has a problem. */
 export async function fetchRates(currency: string, range: DayRange): Promise<Record<string, number>> {
   const query = new URLSearchParams({ ...range, base: PIVOT, quotes: currency });
   const r = await fetch(`${API}?${query}`, { signal: AbortSignal.timeout(15_000) });
-  if (!r.ok) throw new Error(`Exchange rates for ${currency}: HTTP ${r.status}`);
+  if (!r.ok) throw new RateError(`the exchange rate service has no answer for ${currency} (error ${r.status})`);
   const rows = (await r.json()) as { date: string; quote: string; rate: number }[];
   return Object.fromEntries(rows.filter((x) => x.quote === currency && x.rate > 0).map((x) => [x.date, x.rate]));
 }
