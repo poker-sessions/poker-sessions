@@ -83,4 +83,10 @@ describe('graph', () => {
     expect(labels([2024, 0], [2026, 11])).toEqual(['Jul 24', 'Jan 25', 'Jul 25', 'Jan 26', 'Jul 26']);
     expect(labels([2026, 8], [2026, 11])).toEqual(['Oct', 'Nov', 'Dec']);
   });
+  test('date ticks: weeks or days for a few weeks, and always at least one', () => {
+    const days = (from: Date, to: Date) => dateTicks(from.getTime(), to.getTime()).map((t) => [new Date(t.t).getMonth() + 1, new Date(t.t).getDate()]);
+    expect(days(new Date(2026, 2, 3, 20), new Date(2026, 3, 8, 20))).toEqual([[3, 4], [3, 11], [3, 18], [3, 25], [4, 1], [4, 8]]);
+    expect(days(new Date(2026, 2, 3, 20), new Date(2026, 2, 6, 20))).toEqual([[3, 4], [3, 5], [3, 6]]);
+    expect(days(new Date(2026, 2, 3, 20), new Date(2026, 2, 3, 23))).toEqual([[3, 3]]);
+  });
 });

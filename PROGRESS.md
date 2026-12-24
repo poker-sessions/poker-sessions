@@ -68,6 +68,9 @@
     failed in a fresh clone ("No test suite found"), which would have stopped the first deploy.
   - The history was rewritten to take out facts about the real data. **Do not write such facts (counts, dates, places,
     amounts, stakes) here, in comments, in tests or in commit messages.** 166 tests (164 in a fresh clone).
+- 2026-12-24: the Stats overview chart is placed by date and has money and date scales (`ui/DatedChart.tsx`; axes shared
+  with the Graph tab in `ui/Axes.tsx`). Date labels go from years down to months, weeks or days with the period
+  (`dateTicks`). `ProfitChart` is now only the small line in the last 3 months card. 168 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

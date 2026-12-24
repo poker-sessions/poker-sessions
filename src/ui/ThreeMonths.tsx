@@ -46,7 +46,7 @@ export function ThreeMonths({ st }: { st: AppState }) {
             {sessionCount(t.sessions)} · {Math.round(t.minutes / 60)} h
             {bbh !== undefined && <> · {signedRate(bbh)} bb/hr</>}
           </div>
-          <ProfitChart points={cumulative(list, rateOf)} currency={to} dates={{ from, to: now.getTime() }} />
+          <ProfitChart points={cumulative(list, rateOf)} dates={{ from, to: now.getTime() }} />
           <div class="two trend-months">
             {calendarMonths(list, { now, rateOf }).map(({ start, totals: m }) => (
               <Tile label={monthName.format(start)} value={money(m.profit)} cls={profitClass(m.profit)} />

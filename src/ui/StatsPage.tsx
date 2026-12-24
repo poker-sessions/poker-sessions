@@ -6,9 +6,9 @@ import { applyFilter } from '../stats/filter';
 import { bbPerHour, cumulative, groupBy, perHour, totals, winRate, type Group } from '../stats/stats';
 import type { AppState } from '../state';
 import { ConversionNotes, MissingRates } from './ConversionNotes';
+import { DatedChart } from './DatedChart';
 import { FilterBar } from './FilterBar';
 import { GraphView } from './GraphView';
-import { ProfitChart } from './ProfitChart';
 import { StakesTable } from './StakesTable';
 import { Tile } from './Tile';
 import { profitClass, roundUnits, signedRate } from './util';
@@ -65,7 +65,7 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
           </div>
 
           <ConversionNotes c={c} />
-          <ProfitChart points={cumulative(list, rateOf)} currency={currency} />
+          <DatedChart points={cumulative(list, rateOf)} currency={currency} />
 
           <Breakdown title="By stakes" currency={currency} groups={by(c.foreign.length ? stakesWithCurrency : stakesLabel).sort(mostPlayed)} open />
           <Breakdown title="By location" currency={currency} groups={by((s) => s.location || 'Unknown').sort(mostPlayed)} />
