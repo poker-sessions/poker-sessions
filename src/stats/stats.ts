@@ -91,6 +91,24 @@ export function groupBy(sessions: Session[], keyOf: (s: Session) => string, rate
   return [...map].map(([key, list]) => ({ key, totals: totals(list, rateOf) }));
 }
 
+/**
+ * Results per location in the currency played there, nothing converted. A location with sessions in several currencies
+ * gets a line for each, named after it ("Casino (USD)"). `count` is the number of locations; no location is not one.
+ */
+export function byLocation(sessions: Session[]): { groups: (Group & { currency: string })[]; count: number } {
+  const places = groupBy(sessions, (s) => s.location);
+  const groups = places.flatMap(({ key }) => {
+    const here = sessions.filter((s) => s.location === key);
+    const currencies = currenciesUsed(here);
+    return currencies.map((currency) => ({
+      key: (key || 'Unknown') + (currencies.length > 1 ? ` (${currency})` : ''),
+      currency,
+      totals: totals(here.filter((s) => s.currency === currency)),
+    }));
+  });
+  return { groups, count: places.filter((p) => p.key).length };
+}
+
 /** Running total after each session, in date order (for the chart). */
 export function cumulative(sessions: Session[], rateOf: RateOf = asIs): { t: number; total: number }[] {
   let total = 0;

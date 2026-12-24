@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { bbPer100, bbPerHour, calendarMonths, cumulative, currenciesUsed, finished, groupBy, perHour, totals, winRate } from '../src/stats/stats';
+import { bbPer100, bbPerHour, byLocation, calendarMonths, cumulative, currenciesUsed, finished, groupBy, perHour, totals, winRate } from '../src/stats/stats';
 import { stakesLabel } from '../src/model/session';
 import { mk } from './helpers';
 
@@ -74,4 +74,13 @@ test('cumulative is in date order', () => {
 
 test('currenciesUsed, most used first', () => {
   expect(currenciesUsed([a, b, usd, deleted])).toEqual(['EUR', 'USD']);
+});
+
+test('byLocation keeps the currency played there, and counts places, not lines', () => {
+  const at = (location: string, currency: string, cashOut: number) => mk({ location, currency, cashOut }); // 300 in
+  const { groups, count } = byLocation([at('North', 'GBP', 40000), at('North', 'GBP', 50000), at('Ship', 'USD', 20000), at('Ship', 'EUR', 30000), at('', 'EUR', 31000)]);
+  expect(count).toBe(2);
+  expect(groups.map((g) => [g.key, g.currency, g.totals.profit])).toEqual([
+    ['North', 'GBP', 30000], ['Ship (USD)', 'USD', -10000], ['Ship (EUR)', 'EUR', 0], ['Unknown', 'EUR', 1000],
+  ]);
 });

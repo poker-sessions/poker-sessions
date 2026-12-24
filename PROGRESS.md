@@ -76,6 +76,8 @@
 - 2026-12-24: exchange rates are also fetched after an import (`refreshRatesAfterImport`), and the "Not counted" note says
   why the last try failed (`rateErrors`, not saved), including that an add-on may block the request. Stats → By stakes
   shows the currency sign whenever there are sessions in several currencies, also with a filter on or rates missing. 170 tests.
+- 2026-12-24: Stats → By location shows each location in the currency played there, not converted (a line per currency
+  where there are several), with the number of locations in the title (`byLocation` in `stats/stats.ts`). 171 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

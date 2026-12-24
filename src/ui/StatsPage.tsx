@@ -3,7 +3,7 @@ import { stakesLabel, stakesWithCurrency, type Session } from '../model/session'
 import { monthKey, monthLabel, yearKey } from '../model/time';
 import { combineForDisplay } from '../stats/combine';
 import { applyFilter } from '../stats/filter';
-import { bbPerHour, cumulative, currenciesUsed, groupBy, perHour, totals, winRate, type Group } from '../stats/stats';
+import { bbPerHour, byLocation, cumulative, currenciesUsed, groupBy, perHour, totals, winRate, type Group } from '../stats/stats';
 import type { AppState } from '../state';
 import { ConversionNotes, MissingRates } from './ConversionNotes';
 import { DatedChart } from './DatedChart';
@@ -21,6 +21,7 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
   const { list, currency, rateOf } = c;
   // From every session, not only the ones shown: the labels stay the same when a filter is on or rates are missing.
   const severalCurrencies = currenciesUsed(st.sessions).length > 1;
+  const places = byLocation(matching); // needs no exchange rates, so it has every session
   const t = totals(list, rateOf);
   const ph = perHour(t);
   const bbh = bbPerHour(t);
@@ -71,7 +72,7 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
           <DatedChart points={cumulative(list, rateOf)} currency={currency} />
 
           <Breakdown title="By stakes" currency={currency} groups={by(severalCurrencies ? stakesWithCurrency : stakesLabel).sort(mostPlayed)} open />
-          <Breakdown title="By location" currency={currency} groups={by((s) => s.location || 'Unknown').sort(mostPlayed)} />
+          <Breakdown title={`By location (${places.count})`} currency={currency} groups={places.groups.sort(mostPlayed)} />
           <Breakdown title="By game" currency={currency} groups={by((s) => s.game).sort(mostPlayed)} />
           {years()}
           <Breakdown title="By month" currency={currency} label={monthLabel} groups={by((s) => monthKey(s.start)).sort(newest)} />
@@ -81,22 +82,23 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
   );
 }
 
-function Breakdown(props: { title: string; currency: string; groups: Group[]; open?: boolean; label?: (k: string) => string }) {
+/** Amounts are in `currency`, except for groups that bring their own. */
+function Breakdown(props: { title: string; currency: string; groups: (Group & { currency?: string })[]; open?: boolean; label?: (k: string) => string }) {
   return (
     <details class="card" open={props.open}>
       <summary>{props.title}</summary>
       <table class="table">
         <thead><tr><th /><th>#</th><th>Hours</th><th>Profit</th><th>/ hour</th></tr></thead>
         <tbody>
-          {props.groups.map(({ key, totals: t }) => {
+          {props.groups.map(({ key, totals: t, currency = props.currency }) => {
             const ph = perHour(t);
             return (
               <tr>
                 <td>{props.label ? props.label(key) : key}</td>
                 <td>{t.sessions}</td>
                 <td>{Math.round(t.minutes / 60)}</td>
-                <td class={profitClass(t.profit)}>{coloredMoney(roundUnits(t.profit), props.currency)}</td>
-                <td class={profitClass(ph)}>{ph === undefined ? '–' : coloredMoney(roundUnits(ph), props.currency)}</td>
+                <td class={profitClass(t.profit)}>{coloredMoney(roundUnits(t.profit), currency)}</td>
+                <td class={profitClass(ph)}>{ph === undefined ? '–' : coloredMoney(roundUnits(ph), currency)}</td>
               </tr>
             );
           })}
