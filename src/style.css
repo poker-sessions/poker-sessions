@@ -81,7 +81,7 @@ label.btn { position: relative; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .blinds > *, .tiles > *, .actions > * { min-width: 0; }
 .input { min-width: 0; }
-.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.actions { display: grid; gap: 10px; margin-bottom: 14px; }
 .center { text-align: center; }
 .muted { color: var(--muted); }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }

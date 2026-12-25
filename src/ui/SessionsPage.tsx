@@ -23,7 +23,6 @@ export function SessionsPage({ st }: { st: AppState }) {
     <>
       <div class="actions">
         <a class="btn primary" href="#/live">{live ? 'Back to live session' : 'Start live session'}</a>
-        <a class="btn" href="#/session/new">Add past session</a>
       </div>
 
       {live && (
@@ -39,7 +38,7 @@ export function SessionsPage({ st }: { st: AppState }) {
       {!list.length && (
         <div class="empty">
           <p>No sessions yet.</p>
-          <p>Start a live session at the table, add a past one, or <a href="#/import">import your history</a>.</p>
+          <p>Start a live session, or <a href="#/import">import your history</a>.</p>
         </div>
       )}
 

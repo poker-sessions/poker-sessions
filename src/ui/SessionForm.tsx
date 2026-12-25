@@ -1,35 +1,18 @@
 import { useState } from 'preact/hooks';
 import { existingName, playedLocations } from '../model/locations';
 import {
-  alignBuyIns, durationMinutes, endIfCashedOut, isRunning, newSession, profit, runningProblems, validate, type Session,
+  alignBuyIns, durationMinutes, endIfCashedOut, isRunning, profit, runningProblems, validate, type Session,
 } from '../model/session';
-import { visibleGames } from '../model/settings';
-import { lastPlayed, playedStakes } from '../model/stakes';
-import { formatDuration, formatTime, fromInputValue, nowIso, toInputValue, toLocalIso } from '../model/time';
+import { playedStakes } from '../model/stakes';
+import { formatDuration, formatTime, fromInputValue, nowIso, toInputValue } from '../model/time';
 import { deleteSession, saveMessage, saveSession, type AppState } from '../state';
 import { Field, LocationPicker, MoneyInput, StakePicker } from './fields';
 import { coloredMoney, go, profitClass } from './util';
 
-/** A past session, defaulting to the location, stakes and buy-in played last, ending now after 4 hours. */
-function blank(st: AppState): Session {
-  const end = new Date();
-  end.setMinutes(Math.floor(end.getMinutes() / 15) * 15, 0, 0);
-  const start = toLocalIso(new Date(end.getTime() - 4 * 3600_000));
-  const last = lastPlayed(st.sessions);
-  return newSession({
-    start,
-    end: toLocalIso(end),
-    location: last.location,
-    game: last.stake?.game ?? visibleGames(st.settings)[0] ?? 'NLHE',
-    blinds: last.stake?.blinds,
-    currency: last.stake?.currency ?? st.settings.defaultCurrency,
-    buyIns: last.buyIn ? [{ amount: last.buyIn, at: start }] : [],
-  });
-}
-
+/** Edits a session that is there already, finished or running. New ones start on the Live screen, past ones too. */
 export function SessionForm({ st, id }: { st: AppState; id?: string }) {
-  const existing = id && id !== 'new' ? st.sessions.find((s) => s.id === id && !s.deleted) : undefined;
-  const [d, setD] = useState<Session | null>(() => existing ?? (id === 'new' ? blank(st) : null));
+  const existing = st.sessions.find((s) => s.id === id && !s.deleted);
+  const [d, setD] = useState<Session | null>(existing ?? null);
   const [errors, setErrors] = useState<string[]>([]);
   if (!d) return <p class="empty">Session not found. <a href="#/">Back to sessions</a></p>;
 

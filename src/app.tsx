@@ -62,7 +62,7 @@ export function App() {
   return (
     <div class="app">
       <header class="top">
-        <h1>{page === 'session' && arg === 'new' ? 'Add session' : TITLES[page] ?? 'Sessions'}</h1>
+        <h1>{TITLES[page] ?? 'Sessions'}</h1>
         <SyncBadge st={st} />
       </header>
       {update && (

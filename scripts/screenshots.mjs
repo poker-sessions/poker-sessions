@@ -358,9 +358,25 @@ try {
   const bb100 = () => ev(`document.querySelector('.table.stakes .total td:last-child').textContent`);
   const at25 = await bb100();
   await shot('06b-stakes');
-  await route('#/session/new');
-  await waitFor(`!!document.querySelector('form')`, 'session form');
-  await shot('07-new-session');
+  // A past session goes through the Live screen: a start and an end days ago.
+  await route('#/live');
+  await waitFor(`!!document.querySelector('form')`, 'start form');
+  await click('Started earlier?');
+  await waitFor(`!!document.querySelector('input[type="datetime-local"]')`, 'the start time field');
+  await fill('Started at', minutesAgo(3 * 1440 + 300));
+  await click('Start session');
+  await waitFor(`!!document.querySelector('.clock')`, 'the past session, running');
+  await click('End session');
+  await fill('Cash-out', '1134');
+  await fill('Ended at', minutesAgo(3 * 1440));
+  await click('Save session');
+  await waitFor(`location.hash === '#/'`, 'the session list');
+  const past = `[...document.querySelectorAll('.list .row')].find((r) => r.textContent.includes('134') && r.textContent.includes('5h 00m'))`;
+  check(await ev(`!!${past}`), 'the past session is listed with its 5 hours and its result');
+  check(!(await ev(`document.body.textContent.includes('Add past session')`)), 'one button starts every session');
+  await ev(`(${past}.click(), true)`);
+  await waitFor(`location.hash.startsWith('#/session/') && !!document.querySelector('form')`, 'the past session in the form');
+  await shot('07-past-session');
   await route('#/settings');
   await waitFor(`!!document.querySelector('.card')`, 'settings');
   await shot('08-settings');

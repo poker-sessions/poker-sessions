@@ -110,6 +110,8 @@
   phone shows only at the update after this one. 186 tests.
 - 2026-12-25, 0.2.0: the rebuy form starts at 100 every time, as the user asked (it was the first buy-in). The time of
   each rebuy (always saved) is now also shown in the session's form. Version numbers from here on (CLAUDE.md).
+- 2026-12-25, 0.2.1: "Add past session" removed, as the user asked: a past session is a live one with "Started earlier?"
+  and "Ended at", with the total bought in as its one buy-in.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
