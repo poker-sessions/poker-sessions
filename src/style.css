@@ -17,10 +17,16 @@
   background: var(--bg);
   color: var(--text);
   -webkit-text-size-adjust: 100%;
+  /* Space under the tab bar's labels. The whole safe area leaves a wide empty band above the iPhone's home
+     indicator, so the labels sit closer to it: still clear of the indicator, which is in the lowest 13px. */
+  --tab-inset: max(env(safe-area-inset-bottom, 0px) - 14px, 6px);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); }
-body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+/* On the root: a value on the body does not reach the page's own scrolling. Without it the page bounces at its
+   ends on iOS, and the tab bar lifts off the bottom edge with it. */
+html { overscroll-behavior-y: none; }
+body { -webkit-tap-highlight-color: transparent; }
 a { color: var(--accent); }
 h2 { font-size: 1.05rem; margin: 0 0 4px; }
 
@@ -44,7 +50,7 @@ label.btn { position: relative; }
 .good-card { border-color: color-mix(in srgb, var(--pos) 50%, transparent); }
 .steps { padding-left: 20px; margin: 6px 0 0; }
 .steps li { margin-bottom: 4px; }
-.page { flex: 1; padding: 16px 16px calc(env(safe-area-inset-bottom) + 84px); max-width: 640px; width: 100%; margin: 0 auto; }
+.page { flex: 1; padding: 16px 16px calc(var(--tab-inset) + 70px); max-width: 640px; width: 100%; margin: 0 auto; }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
 .banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; background: var(--surface-2); }
 
@@ -52,10 +58,12 @@ label.btn { position: relative; }
 .tabbar {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
   display: flex; justify-content: space-around;
-  padding: 6px 4px calc(env(safe-area-inset-bottom) + 4px);
+  padding: 4px 4px var(--tab-inset);
   background: var(--surface); border-top: 1px solid var(--border);
 }
-.tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; color: var(--muted); text-decoration: none; font-size: 0.7rem; }
+/* Should the page still be pulled past its end, the bar's color goes on below it instead of a gap. */
+.tabbar::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 200px; background: var(--surface); }
+.tab { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0 2px; color: var(--muted); text-decoration: none; font-size: 0.7rem; }
 .tab svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .tab.on { color: var(--accent); }
 .tab-dot { position: absolute; top: 2px; right: calc(50% - 16px); width: 8px; height: 8px; border-radius: 50%; background: var(--neg); }

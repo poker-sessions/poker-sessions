@@ -92,6 +92,10 @@
   commit; read-only workflow permissions; a ruleset on `main` (no deletion, no force push); only `main` deploys to Pages.
   Checked after the first deploy: the served files are what a local build of the same commit gives. The phone is
   connected with its own fine-grained token and the backup has run against real GitHub in both directions.
+- 2026-12-25, after the first look on the phone: the tab bar is lower (the labels sit 22px above the screen's edge
+  instead of 42px: `--tab-inset` in `style.css`), and the page no longer bounces at its ends, which lifted the bar off
+  the bottom edge (`overscroll-behavior` was on the body, where it does nothing for the page's own scrolling; now on
+  the root). Checked only in a simulated safe area, not on the phone.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
