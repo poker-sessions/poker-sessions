@@ -95,7 +95,7 @@
 - 2026-12-25, after the first look on the phone: the tab bar is lower (the labels sit 22px above the screen's edge
   instead of 42px: `--tab-inset` in `style.css`), and the page no longer bounces at its ends, which lifted the bar off
   the bottom edge (`overscroll-behavior` was on the body, where it does nothing for the page's own scrolling; now on
-  the root). Checked only in a simulated safe area, not on the phone.
+  the root). Checked only in a simulated safe area, not on the phone. Pushed and deployed at the user's request.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
@@ -104,8 +104,9 @@
 
 ## Notes for later sessions
 - The user pushes themselves (`git push` to `main` deploys). Ask before pushing.
-- `gh` is signed in inside the dev shell (`nix develop -c gh ...`). `git fetch` on the data repo needs the user's own
-  terminal: after backups from the phone, `~/code/poker-sessions-data` is behind until they pull.
+- `gh` is signed in inside the dev shell (`nix develop -c gh ...`), but git has no credential helper, so a plain
+  `git push` or `git fetch` fails. For one command: `nix develop -c git -c 'credential.helper=!gh auth git-credential' push origin main`.
+  After backups from the phone, `~/code/poker-sessions-data` is behind until it is pulled the same way.
 - The phone's token has an expiry: when the badge says "Backup failed", make a new one and connect again. One token per
   device. A lost device: delete its token on GitHub.
 
