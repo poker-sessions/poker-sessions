@@ -8,8 +8,8 @@ import { parseTable } from '../src/import/parse';
 import { formatStakes, profit } from '../src/model/session';
 import { toLocalIso } from '../src/model/time';
 
-// Made-up layouts in the styles session trackers use. The real Poker Manager / Poker Bankroll Tracker
-// columns are not known yet; these check that common shapes are matched and read correctly.
+// Made-up layouts in the styles session trackers use: these check that common shapes are matched and read
+// correctly. (Poker Manager and Poker Bankroll Tracker have importers of their own, see apps.test.ts.)
 
 describe('guessMapping', () => {
   test('separate date and time columns, money with a currency in the header', () => {

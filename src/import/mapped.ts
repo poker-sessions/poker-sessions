@@ -1,5 +1,5 @@
 // Import from any CSV by matching its columns to session fields. The app guesses the match from the headers and
-// the user adjusts it. This covers Poker Manager and Poker Bankroll Tracker until dedicated importers exist.
+// the user adjusts it. For files no dedicated importer knows (those are in apps.ts and importers.ts).
 import { parseMoney } from '../model/money';
 import type { SourceApp } from '../model/session';
 import { knownCurrencyCodes } from '../model/settings';

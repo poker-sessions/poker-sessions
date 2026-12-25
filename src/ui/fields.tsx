@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { amountToInput, parseMoney } from '../model/money';
 import type { Blinds } from '../model/session';
 import {
-  isCurrencyCode, knownCurrencyCodes, visibleCurrencies, visibleGames, withCurrency, withGame, type Settings,
+  isKnownCurrency, knownCurrencyCodes, visibleCurrencies, visibleGames, withCurrency, withGame, type Settings,
 } from '../model/settings';
 import { stakeKey, stakeLabel, type Stake, type StakeDraft } from '../model/stakes';
 import { updateSettings } from '../state';
@@ -72,7 +72,7 @@ function AddRow(props: { placeholder: string; onAdd: (v: string) => Promise<stri
   return (
     <div class="add-row">
       <div class="row-inline">
-        <input class="input" autoFocus value={v} placeholder={props.placeholder} list={props.list ? 'add-list' : undefined}
+        <input class="input" autoFocus value={v} placeholder={props.placeholder} list={props.list?.length ? 'add-list' : undefined}
           autoCapitalize={props.upper ? 'characters' : 'words'}
           onInput={(e) => setV(e.currentTarget.value)}
           onKeyDown={(e) => {
@@ -83,69 +83,77 @@ function AddRow(props: { placeholder: string; onAdd: (v: string) => Promise<stri
         <button type="button" class="btn small primary" onClick={submit}>Add</button>
         <button type="button" class="btn small" onClick={props.onCancel}>Cancel</button>
       </div>
-      {props.list && <datalist id="add-list">{props.list.map((c) => <option value={c} />)}</datalist>}
+      {!!props.list?.length && <datalist id="add-list">{props.list.map((c) => <option value={c} />)}</datalist>}
       {err && <div class="error">{err}</div>}
     </div>
   );
 }
 
-/** NLHE, PLO, the user's games, then "+ Add game…". */
-function GamePicker({ value, onChange, settings }: { value: string; onChange: (g: string) => void; settings: Settings }) {
+/**
+ * A drop-down whose last item opens a box for a new entry. `add` saves what was typed and returns the entry as it is
+ * now listed, or what is wrong with it.
+ */
+function PickerWithAdd(props: {
+  value: string;
+  onChange: (v: string) => void;
+  options: string[];
+  addLabel: string;
+  placeholder: string;
+  suggestions?: string[];
+  upper?: boolean;
+  add: (typed: string) => Promise<{ added: string } | { error: string }>;
+}) {
   const [adding, setAdding] = useState(false);
-  const opts = visibleGames(settings);
-  if (value && !opts.includes(value)) opts.push(value);
   if (adding) {
     return (
-      <AddRow placeholder="Game name, e.g. Short Deck" onCancel={() => setAdding(false)}
-        onAdd={async (raw) => {
-          const name = raw.trim();
-          if (!name) return 'Enter a name.';
-          const next = withGame(settings, name);
-          await updateSettings(next, `Settings: add game ${name}`);
-          onChange(next.games.find((g) => g.toLowerCase() === name.toLowerCase())!);
+      <AddRow placeholder={props.placeholder} upper={props.upper} list={props.suggestions} onCancel={() => setAdding(false)}
+        onAdd={async (typed) => {
+          const result = await props.add(typed);
+          if ('error' in result) return result.error;
+          props.onChange(result.added);
           setAdding(false);
         }} />
     );
   }
+  // A value that is hidden in Settings, or came with an import, is still shown for the session that has it.
+  const options = props.value && !props.options.includes(props.value) ? [...props.options, props.value] : props.options;
   return (
-    <select class="input" value={value} onChange={(e) => {
+    <select class="input" value={props.value} onChange={(e) => {
       const v = e.currentTarget.value;
       if (v === ADD) setAdding(true);
-      else onChange(v);
+      else props.onChange(v);
     }}>
-      {opts.map((g) => <option value={g}>{g}</option>)}
-      <option value={ADD}>+ Add game…</option>
+      {options.map((o) => <option value={o}>{o}</option>)}
+      <option value={ADD}>{props.addLabel}</option>
     </select>
+  );
+}
+
+/** NLHE, PLO, the user's games, then "+ Add game…". */
+function GamePicker({ value, onChange, settings }: { value: string; onChange: (g: string) => void; settings: Settings }) {
+  return (
+    <PickerWithAdd value={value} onChange={onChange} options={visibleGames(settings)} addLabel="+ Add game…" placeholder="Game name, e.g. Short Deck"
+      add={async (typed) => {
+        const name = typed.trim();
+        if (!name) return { error: 'Enter a name.' };
+        const next = withGame(settings, name);
+        await updateSettings(next, `Settings: add game ${name}`);
+        return { added: next.games.find((g) => g.toLowerCase() === name.toLowerCase())! };
+      }} />
   );
 }
 
 /** EUR, USD, GBP, the user's currencies, then "+ Add currency…". */
 export function CurrencyPicker({ value, onChange, settings }: { value: string; onChange: (c: string) => void; settings: Settings }) {
-  const [adding, setAdding] = useState(false);
-  const opts = visibleCurrencies(settings);
-  if (value && !opts.includes(value)) opts.push(value);
-  if (adding) {
-    const known = knownCurrencyCodes();
-    return (
-      <AddRow placeholder="ISO code, e.g. CHF" upper list={known} onCancel={() => setAdding(false)}
-        onAdd={async (raw) => {
-          const code = raw.trim().toUpperCase();
-          if (!isCurrencyCode(code) || (known.length && !known.includes(code))) return 'Use a 3-letter currency code, e.g. CHF.';
-          await updateSettings(withCurrency(settings, code), `Settings: add currency ${code}`);
-          onChange(code);
-          setAdding(false);
-        }} />
-    );
-  }
   return (
-    <select class="input" value={value} onChange={(e) => {
-      const v = e.currentTarget.value;
-      if (v === ADD) setAdding(true);
-      else onChange(v);
-    }}>
-      {opts.map((c) => <option value={c}>{c}</option>)}
-      <option value={ADD}>+ Add currency…</option>
-    </select>
+    <PickerWithAdd value={value} onChange={onChange} options={visibleCurrencies(settings)} addLabel="+ Add currency…" placeholder="ISO code, e.g. CHF"
+      upper suggestions={knownCurrencyCodes()}
+      add={async (typed) => {
+        const code = typed.trim().toUpperCase();
+        if (!isKnownCurrency(code)) return { error: 'Use a 3-letter currency code, e.g. CHF.' };
+        await updateSettings(withCurrency(settings, code), `Settings: add currency ${code}`);
+        return { added: code };
+      }} />
   );
 }
 

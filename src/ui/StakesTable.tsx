@@ -1,6 +1,6 @@
 import type { Session } from '../model/session';
 import { bbPer100, bbPerHour, byStakes, currenciesUsed, perHour, totals, type Totals } from '../stats/stats';
-import { coloredMoney, coloredRate, profitClass, roundUnits } from './util';
+import { coloredRate, profitClass, wholeResult } from './util';
 
 /**
  * Results per stake and game, most played first. The same blinds in two currencies are two stakes, each in its own
@@ -12,14 +12,16 @@ export function StakesTable({ list, handsPerHour }: { list: Session[]; handsPerH
 
   const row = (name: string, currency: string, t: Totals, cls = '') => {
     const ph = perHour(t), bbh = bbPerHour(t), bb100 = bbPer100(t, handsPerHour);
+    const total = wholeResult(t.profit, currency);
+    const hourly = ph === undefined ? undefined : wholeResult(ph, currency);
     return (
       <tr key={currency + name} class={cls}>
         <td>
           {name}
           <div class="row-sub">{`${t.sessions} sess · ${Math.round(t.minutes / 60)} h`}</div>
         </td>
-        <td class={profitClass(t.profit)}>{coloredMoney(roundUnits(t.profit), currency)}</td>
-        <td class={profitClass(ph === undefined ? ph : roundUnits(ph))}>{ph === undefined ? '–' : coloredMoney(roundUnits(ph), currency)}</td>
+        <td class={total.cls}>{total.text}</td>
+        <td class={hourly?.cls}>{hourly?.text ?? '–'}</td>
         <td class={profitClass(bbh)}>{bbh === undefined ? '–' : coloredRate(bbh)}</td>
         <td class={profitClass(bb100)}>{bb100 === undefined ? '–' : coloredRate(bb100)}</td>
       </tr>

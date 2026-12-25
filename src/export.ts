@@ -1,7 +1,7 @@
 import Papa from 'papaparse';
 import { serializeBackup } from './model/backup';
 import { amountToInput } from './model/money';
-import { durationMinutes, formatStakes, profit, totalBuyIn, type Session } from './model/session';
+import { byStart, durationMinutes, formatStakes, isFinished, profit, totalBuyIn, type Session } from './model/session';
 import type { Settings } from './model/settings';
 
 export const CSV_FIELDS = [
@@ -25,8 +25,8 @@ export const csvPlain = (v: string) => (/^'[=+\-@\t\r]/.test(v) ? v.slice(1) : v
 /** Finished sessions as CSV (amounts with "." decimals; buy-ins listed as "300+300"). */
 export function sessionsCsv(sessions: Session[]): string {
   const rows = sessions
-    .filter((s) => !s.deleted && s.cashOut !== undefined)
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+    .filter(isFinished)
+    .sort(byStart)
     .map((s) => [
       s.id, s.start, s.end ?? '', Math.round(durationMinutes(s)), s.breakMinutes ?? '', s.location, s.game,
       formatStakes(s.blinds), amt(s.blinds?.sb), amt(s.blinds?.bb), amt(s.blinds?.third), s.currency,

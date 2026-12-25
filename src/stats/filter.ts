@@ -75,8 +75,6 @@ export const resultOptions = (sessions: Session[], f: SessionFilter, now?: Date)
     .map((value) => ({ value, count: applyFilter(sessions, { ...f, result: value }, now).length }))
     .filter((o) => o.count || f.result === o.value);
 
-export const toggled = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-
 const rangeActive = (f: SessionFilter) => (f.range === 'custom' ? !!(f.from || f.to) : f.range !== 'all');
 export const isFiltered = (f: SessionFilter) => rangeActive(f) || !!f.result || FIELDS.some((k) => f[k].length > 0);
 

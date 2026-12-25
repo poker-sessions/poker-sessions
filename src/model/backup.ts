@@ -1,4 +1,4 @@
-import type { Session } from './session';
+import { byStart, type Session } from './session';
 import { DEFAULT_SETTINGS, type Settings } from './settings';
 
 /** The backup file (sessions.json in the data repo, and the JSON export). */
@@ -35,11 +35,10 @@ export function canonicalSession(s: Session): Session {
   return out as unknown as Session;
 }
 
-const byStart = (a: Session, b: Session) => Date.parse(a.start) - Date.parse(b.start) || a.id.localeCompare(b.id);
-
 /** Valid JSON with one session per line: small, and each changed session is one line in the diff. */
 export function serializeBackup(settings: Settings, sessions: Session[]): string {
-  const lines = [...sessions].sort(byStart).map((s) => '    ' + JSON.stringify(canonicalSession(s)));
+  // By start, then by id: two sessions started at the same moment keep their order from one backup to the next.
+  const lines = [...sessions].sort((a, b) => byStart(a, b) || a.id.localeCompare(b.id)).map((s) => '    ' + JSON.stringify(canonicalSession(s)));
   return (
     '{\n' +
     '  "app": "poker-sessions",\n' +

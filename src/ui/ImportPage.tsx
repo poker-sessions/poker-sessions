@@ -7,7 +7,8 @@ import { formatDate } from '../model/time';
 import { refreshRatesAfterImport } from '../rates/refresh';
 import type { AppState } from '../state';
 import { CurrencyPicker, Field } from './fields';
-import { coloredMoney, profitClass, sizeClass } from './util';
+import { Tile } from './Tile';
+import { coloredMoney, profitClass } from './util';
 
 type FileText = { name: string; text: string };
 
@@ -165,14 +166,11 @@ function Preview(props: { st: AppState; prep: Extract<Prepared, { kind: 'table' 
       )}
 
       <div class="tiles">
-        <div class="tile"><div class="tile-label">To import</div><div class="tile-value">{preview.fresh.length}</div></div>
-        <div class="tile"><div class="tile-label">Already here</div><div class="tile-value">{preview.duplicates}</div></div>
-        <div class="tile"><div class="tile-label">Skipped</div><div class="tile-value">{preview.result.skipped.length}</div></div>
-        <div class="tile"><div class="tile-label">Hours</div><div class="tile-value">{Math.round(preview.summary.minutes / 60)}</div></div>
-        {Object.entries(preview.summary.profit).map(([c, p]) => {
-          const v = coloredMoney(p, c);
-          return <div class="tile"><div class="tile-label">Profit {c}</div><div class={'tile-value ' + profitClass(p) + sizeClass(v)}>{v}</div></div>;
-        })}
+        <Tile label="To import" value={String(preview.fresh.length)} />
+        <Tile label="Already here" value={String(preview.duplicates)} />
+        <Tile label="Skipped" value={String(preview.result.skipped.length)} />
+        <Tile label="Hours" value={String(Math.round(preview.summary.minutes / 60))} />
+        {Object.entries(preview.summary.profit).map(([c, p]) => <Tile label={`Profit ${c}`} value={coloredMoney(p, c)} cls={profitClass(p)} />)}
       </div>
       {preview.summary.from && (
         <p class="hint">From {formatDate(preview.summary.from)} to {formatDate(preview.summary.to!)}. Profit is after tips and expenses. Check these totals against the other app.</p>

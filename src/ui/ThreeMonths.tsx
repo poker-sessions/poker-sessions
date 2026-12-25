@@ -1,3 +1,4 @@
+import { isFinished } from '../model/session';
 import { monthsAgo } from '../model/time';
 import { combine } from '../stats/combine';
 import { bbPerHour, calendarMonths, cumulative, finished, perHour, totals } from '../stats/stats';
@@ -5,7 +6,7 @@ import type { AppState } from '../state';
 import { ConversionNotes, MissingRates } from './ConversionNotes';
 import { ProfitChart } from './ProfitChart';
 import { Tile } from './Tile';
-import { coloredMoney, formatRate, profitClass, roundUnits, sessionCount } from './util';
+import { coloredMoney, formatRate, profitClass, roundUnits, sessionCount, wholeResult } from './util';
 
 const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
 
@@ -19,14 +20,15 @@ export function ThreeMonths({ st }: { st: AppState }) {
   const to = st.settings.defaultCurrency;
   const recent = finished(st.sessions, { from });
 
-  if (!st.sessions.some((s) => !s.deleted && s.cashOut !== undefined)) return null;
+  if (!st.sessions.some(isFinished)) return null;
 
   const c = combine(recent, to, st.rates);
   const { list, rateOf } = c;
   // Converted amounts are close, not exact to the cent, so they show whole units.
-  const money = (cents: number) => coloredMoney(c.foreign.length ? roundUnits(cents) : cents, to);
+  const shown = (cents: number) => (c.foreign.length ? roundUnits(cents) : cents);
   const t = totals(list, rateOf);
   const ph = perHour(t);
+  const hourly = ph === undefined ? undefined : wholeResult(ph, to);
   const bbh = bbPerHour(t);
 
   return (
@@ -36,10 +38,8 @@ export function ThreeMonths({ st }: { st: AppState }) {
       {list.length > 0 && (
         <>
           <div class="trend-total">
-            <span class={profitClass(t.profit)}>{money(t.profit)}</span>
-            {ph !== undefined && (
-              <span class={'trend-hourly ' + profitClass(roundUnits(ph))}>{coloredMoney(roundUnits(ph), to)}/hr</span>
-            )}
+            <span class={profitClass(shown(t.profit))}>{coloredMoney(shown(t.profit), to)}</span>
+            {hourly && <span class={'trend-hourly ' + hourly.cls}>{hourly.text}/hr</span>}
           </div>
           <div class="row-sub">
             {sessionCount(t.sessions)} · {Math.round(t.minutes / 60)} h
@@ -48,7 +48,7 @@ export function ThreeMonths({ st }: { st: AppState }) {
           <ProfitChart points={cumulative(list, rateOf)} dates={{ from, to: now.getTime() }} />
           <div class="two trend-months">
             {calendarMonths(list, { now, rateOf }).map(({ start, totals: m }) => (
-              <Tile label={monthName.format(start)} value={money(m.profit)} cls={profitClass(m.profit)} />
+              <Tile label={monthName.format(start)} value={coloredMoney(shown(m.profit), to)} cls={profitClass(shown(m.profit))} />
             ))}
           </div>
         </>

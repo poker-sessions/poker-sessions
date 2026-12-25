@@ -43,6 +43,8 @@ export function profit(s: Session): number | undefined {
 }
 
 export const isRunning = (s: Session) => !s.deleted && s.cashOut === undefined;
+/** Played to the end: what the list, the stats and the CSV export hold. */
+export const isFinished = (s: Session) => !s.deleted && s.cashOut !== undefined;
 
 /** Minutes played (end − start − breaks). A running session counts up to `now`. */
 export function durationMinutes(s: Session, now: Date = new Date()): number {
@@ -76,8 +78,10 @@ export const blindsLabel = (s: Pick<Session, 'blinds' | 'currency'>) =>
 export const stakesWithCurrency = (s: Pick<Session, 'blinds' | 'currency' | 'game'>) =>
   s.blinds ? currencySign(s.currency) + stakesLabel(s) : `${stakesLabel(s)} (${currencySign(s.currency).trim()})`;
 
-export const newestFirst = (sessions: Session[]) =>
-  sessions.filter((s) => !s.deleted).sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
+/** Sort order: the session started first comes first. */
+export const byStart = (a: Session, b: Session) => Date.parse(a.start) - Date.parse(b.start);
+
+export const newestFirst = (sessions: Session[]) => sessions.filter((s) => !s.deleted).sort((a, b) => byStart(b, a));
 
 /** The session being played, if any. Should there be two (started on two devices), the one started last. */
 export const runningSession = (sessions: Session[]) => newestFirst(sessions).find(isRunning);

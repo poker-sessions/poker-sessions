@@ -146,6 +146,11 @@
   - Small: the badge says "Offline" instead of "Offline · 0 not backed up"; the "Not counted" note counted yesterday's
     tries as today's (`triesToday`); the export's file name has the day here, not in UTC; the build stops when the
     CSP line cannot be put into the page; only a rate for a day goes into the rate cache. 203 tests.
+  - Cleanup, nothing the user sees changes except one thing: a result that rounds to 0 is no longer green or red
+    (`wholeResult` in `ui/util.ts`). One picker for games and currencies (`PickerWithAdd`), `isFinished` and `byStart`
+    in `model/session.ts` instead of the same test and sort written out in each file, `partition` behind `groupBy` and
+    `byLocation`, the import preview uses `Tile`, Settings and the picker accept the same currency codes
+    (`isKnownCurrency`). `screenshots.mjs` passes.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

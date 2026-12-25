@@ -1,4 +1,4 @@
-import { durationMinutes, profit, stakesWithCurrency, type Blinds, type Session } from '../model/session';
+import { byStart, durationMinutes, isFinished, profit, stakesWithCurrency, type Blinds, type Session } from '../model/session';
 
 /** The blind that bb/hr is measured in: the biggest one, so the third blind when there is one (10 at 5/5/10). */
 export const rateBlind = (b: Blinds) => Math.max(b.bb, b.third ?? 0);
@@ -26,7 +26,7 @@ const asIs: RateOf = () => 1;
 /** Finished, not deleted, in the currency and date range. */
 export function finished(sessions: Session[], f: Filter): Session[] {
   return sessions.filter((s) => {
-    if (s.deleted || s.cashOut === undefined || (f.currency && s.currency !== f.currency)) return false;
+    if (!isFinished(s) || (f.currency && s.currency !== f.currency)) return false;
     const t = Date.parse(s.start);
     return (f.from === undefined || t >= f.from) && (f.to === undefined || t < f.to);
   });
@@ -82,13 +82,19 @@ export interface Group {
   totals: Totals;
 }
 
-export function groupBy(sessions: Session[], keyOf: (s: Session) => string, rateOf?: RateOf): Group[] {
+/** The sessions under each key, in the order the keys first appear. */
+function partition(sessions: Session[], keyOf: (s: Session) => string): Map<string, Session[]> {
   const map = new Map<string, Session[]>();
   for (const s of sessions) {
-    const k = keyOf(s);
-    map.set(k, [...(map.get(k) ?? []), s]);
+    const list = map.get(keyOf(s));
+    if (list) list.push(s);
+    else map.set(keyOf(s), [s]);
   }
-  return [...map].map(([key, list]) => ({ key, totals: totals(list, rateOf) }));
+  return map;
+}
+
+export function groupBy(sessions: Session[], keyOf: (s: Session) => string, rateOf?: RateOf): Group[] {
+  return [...partition(sessions, keyOf)].map(([key, list]) => ({ key, totals: totals(list, rateOf) }));
 }
 
 /** Results per stake and game, most played first. The same blinds in two currencies are two stakes, nothing converted. */
@@ -103,25 +109,22 @@ export function byStakes(sessions: Session[]): (Group & { currency: string })[] 
  * gets a line for each, named after it ("Casino (USD)"). `count` is the number of locations; no location is not one.
  */
 export function byLocation(sessions: Session[]): { groups: (Group & { currency: string })[]; count: number } {
-  const places = groupBy(sessions, (s) => s.location);
-  const groups = places.flatMap(({ key }) => {
-    const here = sessions.filter((s) => s.location === key);
+  const places = partition(sessions, (s) => s.location);
+  const groups = [...places].flatMap(([name, here]) => {
     const currencies = currenciesUsed(here);
     return currencies.map((currency) => ({
-      key: (key || 'Unknown') + (currencies.length > 1 ? ` (${currency})` : ''),
+      key: (name || 'Unknown') + (currencies.length > 1 ? ` (${currency})` : ''),
       currency,
       totals: totals(here.filter((s) => s.currency === currency)),
     }));
   });
-  return { groups, count: places.filter((p) => p.key).length };
+  return { groups, count: [...places.keys()].filter(Boolean).length };
 }
 
 /** Running total after each session, in date order (for the chart). */
 export function cumulative(sessions: Session[], rateOf: RateOf = asIs): { t: number; total: number }[] {
   let total = 0;
-  return [...sessions]
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
-    .map((s) => ({ t: Date.parse(s.start), total: (total += (profit(s) ?? 0) * rateOf(s)) }));
+  return [...sessions].sort(byStart).map((s) => ({ t: Date.parse(s.start), total: (total += (profit(s) ?? 0) * rateOf(s)) }));
 }
 
 /** Currencies with sessions, most used first. */

@@ -1,4 +1,4 @@
-import { durationMinutes, profit, type Session } from '../model/session';
+import { byStart, durationMinutes, profit, type Session } from '../model/session';
 import type { RateOf } from './stats';
 
 export type XAxis = 'date' | 'sessions' | 'hours';
@@ -14,7 +14,7 @@ export interface GraphPoint {
 export function graphPoints(sessions: Session[], axis: XAxis, rateOf: RateOf): GraphPoint[] {
   let total = 0, minutes = 0;
   return [...sessions]
-    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))
+    .sort(byStart)
     .map((session, i) => {
       const change = (profit(session) ?? 0) * rateOf(session);
       total += change;

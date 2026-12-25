@@ -26,6 +26,9 @@ export function useNow(ms: number): Date {
   return now;
 }
 
+/** The list without `v` when it is in it, with it when not. */
+export const toggled = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
 /** Smaller text for long tile values, so "−€12,345.50" fits a third of a phone screen without cutting digits. */
 export const sizeClass = (text: string) => (text.length > 9 ? ' xlong' : text.length > 6 ? ' long' : '');
 
@@ -46,3 +49,12 @@ export function formatRate(n: number): string {
 export const profitClass = (cents?: number) => (cents === undefined ? '' : cents > 0 ? 'pos' : cents < 0 ? 'neg' : '');
 export const coloredMoney = (cents: number, currency: string) => formatMoney(Math.abs(cents), currency);
 export const coloredRate = (n: number) => formatRate(Math.abs(n));
+
+/**
+ * A result in whole units, for tables and hourly rates: its text and its color. The color goes by the amount as it
+ * is shown, so a result that reads "€0" is neither green nor red.
+ */
+export function wholeResult(cents: number, currency: string): { text: string; cls: string } {
+  const shown = roundUnits(cents);
+  return { text: coloredMoney(shown, currency), cls: profitClass(shown) };
+}

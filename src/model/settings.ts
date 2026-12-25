@@ -64,14 +64,22 @@ export function withCurrency(s: Settings, code: string): Settings {
   return { ...s, currencies: [...s.currencies, c], updatedAt: nowIso() };
 }
 
-/** Every ISO currency code the browser knows, for the "add currency" suggestions. */
+let known: string[] | undefined;
+/** Every ISO currency code the browser knows, for the "add currency" suggestions. Empty where it has no such list. */
 export function knownCurrencyCodes(): string[] {
+  if (known) return known;
   const intl = Intl as unknown as { supportedValuesOf?: (k: string) => string[] };
   try {
-    return intl.supportedValuesOf?.('currency') ?? [];
+    return (known = intl.supportedValuesOf?.('currency') ?? []);
   } catch {
-    return [];
+    return (known = []);
   }
+}
+
+/** A code that can be added as a currency: three letters, and one the browser knows where it has a list. */
+export function isKnownCurrency(code: string): boolean {
+  const all = knownCurrencyCodes();
+  return isCurrencyCode(code) && (!all.length || all.includes(code));
 }
 
 /**

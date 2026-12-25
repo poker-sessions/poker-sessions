@@ -1,6 +1,7 @@
 // Dedicated importers for the user's two previous apps. Written against real exports (Dec 2026).
 import { amountToInput, parseMoney } from '../model/money';
 import type { BuyIn } from '../model/session';
+import { isCurrencyCode } from '../model/settings';
 import { endAfter, minutesBetween, toLocalIso } from '../model/time';
 import { importedSession, type ImportResult, type Importer } from './importers';
 import { column, lineOf, normalizeGame, parseDateTime, parseStakes, type Table } from './parse';
@@ -84,7 +85,7 @@ export const pokerManager: Importer = {
       const blinds = get(r, 'Blinds');
       const colCurrency = get(r, 'Currency').toUpperCase();
       columnCurrencies.add(colCurrency);
-      const currency = symbolCurrency(blinds) ?? locationCurrency(get(r, 'Location')) ?? (/^[A-Z]{3}$/.test(colCurrency) ? colCurrency : o.currency);
+      const currency = symbolCurrency(blinds) ?? locationCurrency(get(r, 'Location')) ?? (isCurrencyCode(colCurrency) ? colCurrency : o.currency);
       if (currency !== colCurrency) fromBlinds++;
 
       const at = toLocalIso(start);

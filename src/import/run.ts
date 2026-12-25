@@ -1,5 +1,5 @@
 import { parseBackup, type BackupFile } from '../model/backup';
-import { durationMinutes, profit, type Session } from '../model/session';
+import { byStart, durationMinutes, profit, type Session } from '../model/session';
 import { withCurrency, withGame, type Settings } from '../model/settings';
 import { toLocalIso } from '../model/time';
 import { saveSessions, updateSettings } from '../state';
@@ -53,7 +53,7 @@ export interface Summary {
 
 /** The numbers to check against the source app before importing. */
 export function summarize(list: Session[]): Summary {
-  const sorted = [...list].sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  const sorted = [...list].sort(byStart);
   const out: Summary = { count: list.length, from: sorted[0]?.start, to: sorted.at(-1)?.start, minutes: 0, profit: {} };
   for (const s of list) {
     out.minutes += durationMinutes(s);

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { backupJson, sessionsCsv, shareFile } from '../export';
 import { locationCounts, mergeTarget } from '../model/locations';
-import { parseHandsPerHour, visibleCurrencies, withCurrency, withGame, withGameRenamed } from '../model/settings';
+import { isKnownCurrency, parseHandsPerHour, visibleCurrencies, withCurrency, withGame, withGameRenamed } from '../model/settings';
 import { nowIso } from '../model/time';
 import { renameLocation, saveSessions, updateSettings, type AppState } from '../state';
 import { BackupSettings } from './Backup';
 import { CurrencyPicker, Field } from './fields';
+import { sessionCount, toggled } from './util';
 
 export function SettingsPage({ st }: { st: AppState }) {
   const s = st.settings;
@@ -22,8 +23,6 @@ export function SettingsPage({ st }: { st: AppState }) {
       await saveSessions(affected.map((x) => ({ ...x, game: to })), `Rename game ${from} to ${to} in ${affected.length} sessions`);
     }
   }
-
-  const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   return (
     <div class="stack">
@@ -42,7 +41,7 @@ export function SettingsPage({ st }: { st: AppState }) {
         <ListEditor
           items={s.games}
           hidden={s.hiddenGames}
-          onToggle={(g) => updateSettings({ ...s, hiddenGames: toggle(s.hiddenGames, g) }, `Settings: show/hide game ${g}`)}
+          onToggle={(g) => updateSettings({ ...s, hiddenGames: toggled(s.hiddenGames, g) }, `Settings: show/hide game ${g}`)}
           onRename={renameGame}
           onAdd={async (g) => { if (g.trim()) await updateSettings(withGame(s, g), `Settings: add game ${g.trim()}`); }}
           addPlaceholder="Add a game, e.g. Short Deck"
@@ -55,10 +54,10 @@ export function SettingsPage({ st }: { st: AppState }) {
           items={s.currencies}
           hidden={s.hiddenCurrencies}
           locked={s.defaultCurrency}
-          onToggle={(c) => updateSettings({ ...s, hiddenCurrencies: toggle(s.hiddenCurrencies, c) }, `Settings: show/hide currency ${c}`)}
+          onToggle={(c) => updateSettings({ ...s, hiddenCurrencies: toggled(s.hiddenCurrencies, c) }, `Settings: show/hide currency ${c}`)}
           onAdd={async (raw) => {
             const c = raw.trim().toUpperCase();
-            if (!/^[A-Z]{3}$/.test(c)) return 'Use a 3-letter currency code, e.g. CHF.';
+            if (!isKnownCurrency(c)) return 'Use a 3-letter currency code, e.g. CHF.';
             await updateSettings(withCurrency(s, c), `Settings: add currency ${c}`);
           }}
           addPlaceholder="Add a currency code, e.g. CHF"
@@ -86,8 +85,6 @@ export function SettingsPage({ st }: { st: AppState }) {
   );
 }
 
-const plural = (n: number) => `${n} session${n === 1 ? '' : 's'}`;
-
 /** Rename a location everywhere, or merge two names for the same place by renaming one to the other. */
 function LocationSettings({ st }: { st: AppState }) {
   const [editing, setEditing] = useState<string | null>(null);
@@ -99,7 +96,7 @@ function LocationSettings({ st }: { st: AppState }) {
   async function save(from: string, count: number) {
     const to = target?.name ?? text.trim();
     if (!to) return;
-    if (target && !confirm(`Move ${plural(count)} from ${from} to ${to}? This cannot be undone in the app.`)) return;
+    if (target && !confirm(`Move ${sessionCount(count)} from ${from} to ${to}? This cannot be undone in the app.`)) return;
     await renameLocation(from, to);
     setEditing(null);
   }
@@ -122,7 +119,7 @@ function LocationSettings({ st }: { st: AppState }) {
                   <button class="btn small primary" type="submit" disabled={!text.trim()}>{target ? 'Merge' : 'Save'}</button>
                   <button class="btn small" type="button" onClick={() => setEditing(null)}>Cancel</button>
                 </div>
-                {target && <p class="hint">Merges with {target.name} ({plural(target.sessions)}).</p>}
+                {target && <p class="hint">Merges with {target.name} ({sessionCount(target.sessions)}).</p>}
               </form>
             ) : (
               <>

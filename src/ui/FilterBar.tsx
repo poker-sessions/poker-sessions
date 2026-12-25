@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks';
-import { activeParts, filterOptions, isFiltered, NO_FILTER, RANGES, resultOptions, toggled, type ListField, type SessionFilter } from '../stats/filter';
+import { isFinished } from '../model/session';
+import { activeParts, filterOptions, isFiltered, NO_FILTER, RANGES, resultOptions, type ListField, type SessionFilter } from '../stats/filter';
 import { changeFilter, type AppState } from '../state';
+import { toggled } from './util';
 
 /** The period, always visible in Stats and inside the panel on the session list. */
 function RangePicker({ f }: { f: SessionFilter }) {
@@ -53,7 +55,7 @@ export function FilterBar({ st, matching, ranges }: { st: AppState; matching: nu
   const several = filterOptions(st.sessions, 'currencies').length > 1 || f.currencies.length > 0;
   const currencies = several ? filterOptions(st.sessions, 'currencies', f).map((o) => o.value) : [];
   const results = resultOptions(st.sessions, f);
-  const total = st.sessions.filter((s) => !s.deleted && s.cashOut !== undefined).length;
+  const total = st.sessions.filter(isFinished).length;
   if (!total) return null;
   // The currency chips and (in Stats) the period are already on screen.
   const parts = activeParts(f).filter((p) => p.field !== 'currencies' && !(ranges && p.field === 'range'));
