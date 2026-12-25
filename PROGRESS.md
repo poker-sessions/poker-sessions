@@ -128,4 +128,5 @@
 - Every item of the security list (README → Security) is done; two-factor on GitHub confirmed by the user.
 
 ## Waiting on the user
-- The totals Poker Manager and PBT show, to compare with the import (not given yet).
+- The totals Poker Manager shows, to compare with the import. (PBT's are checked, 2026-12-25: sessions, hours and one
+  stake match exactly, and so does its converted total, with the rates in its export and after expenses.)
