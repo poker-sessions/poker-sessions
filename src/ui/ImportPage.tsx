@@ -15,6 +15,7 @@ type FileText = { name: string; text: string };
 export function ImportPage({ st }: { st: AppState }) {
   const [file, setFile] = useState<FileText | null>(null);
   const [prep, setPrep] = useState<Prepared | null>(null);
+  const [picked, setPicked] = useState(0); // counts the files chosen: each starts with its own matches and choices
   const [done, setDone] = useState('');
 
   async function pick(input: HTMLInputElement) {
@@ -24,6 +25,7 @@ export function ImportPage({ st }: { st: AppState }) {
     const text = await f.text();
     setFile({ name: f.name, text });
     setPrep(prepare(text));
+    setPicked((n) => n + 1);
     setDone('');
   }
   const finish = (message: string) => {
@@ -68,8 +70,8 @@ export function ImportPage({ st }: { st: AppState }) {
         </section>
       )}
 
-      {prep?.kind === 'table' && file && <Preview key={file.name} st={st} prep={prep} file={file} onDone={finish} />}
-      {prep?.kind === 'unmapped' && file && <Mapper key={file.name} st={st} table={prep.table} file={file} onDone={finish} />}
+      {prep?.kind === 'table' && file && <Preview key={picked} st={st} prep={prep} file={file} onDone={finish} />}
+      {prep?.kind === 'unmapped' && file && <Mapper key={picked} st={st} table={prep.table} file={file} onDone={finish} />}
     </div>
   );
 }

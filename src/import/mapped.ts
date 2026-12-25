@@ -231,7 +231,7 @@ export function mappedImporter(m: Mapping, app: SourceApp, label: string, t: Tab
           blinds,
           buyIns: [{ amount: buyIn, at }],
           cashOut,
-          expenses: parseMoney(get(r, 'expenses')) || undefined,
+          expenses: Math.abs(parseMoney(get(r, 'expenses')) ?? 0) || undefined, // a cost, also where the file writes it as "-10"
           currency: currencyFrom(get(r, 'currency')) ?? fileCurrency ?? o.currency,
           notes: get(r, 'notes') || undefined,
         }));

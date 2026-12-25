@@ -151,13 +151,24 @@
     in `model/session.ts` instead of the same test and sort written out in each file, `partition` behind `groupBy` and
     `byLocation`, the import preview uses `Tile`, Settings and the picker accept the same currency codes
     (`isKnownCurrency`). `screenshots.mjs` passes.
+  - Import: a second file chosen under the same name kept the first one's column matches and date order (the screens
+    were keyed by file name; now by a count of the files chosen, `ui/ImportPage.tsx`). Tips written as a negative
+    amount in a matched CSV are a cost. 204 tests.
+  - Looked at and found right: Poker Manager's "Time Played" includes its pauses, so `endAfter` moves no end wrongly;
+    the garbled currency signs are in that app's file itself, not a decoding fault here.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
+- From the review, for the user to decide (see "Waiting on the user"), and possible later: tests for the forms inside
+  `npm test` (today only `screenshots.mjs` drives them, by hand); a linter; `stats.finished` and `filter.applyFilter`
+  are two ways to pick finished sessions in a period; full-page shots of `screenshots.mjs` have the tab bar drawn
+  across the middle.
 - Possible: a new export from the other app brings back a location's old name (no alias list); rename it again.
 - Possible: show the start time on the live screen, with a tap to change it (today: "Edit details").
 
 ## Notes for later sessions
+- Vite refuses to start a second dev server for this folder. When one is already running (usually port 5173), point
+  `screenshots.mjs` at that one.
 - A push to `main` deploys. The user has Claude push, but is asked each time.
 - `gh` is signed in inside the dev shell (`nix develop -c gh ...`), but git has no credential helper, so a plain
   `git push` or `git fetch` fails. For one command: `nix develop -c git -c 'credential.helper=!gh auth git-credential' push origin main`.
@@ -170,4 +181,7 @@
   import does neither on purpose.
 
 ## Waiting on the user
-- Nothing.
+- 0.3.2 is committed, not pushed: push to deploy?
+- Enter in the "new location" box starts (or saves) the session, like any form. Keep, or make it only close the keyboard?
+- A session played in another time zone is shown in the phone's current time zone: a late session abroad can be listed
+  under the next day or month at home, while its exchange rate is that of the day at the table. Show the table's clock?

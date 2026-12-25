@@ -120,6 +120,11 @@ describe('mapped import', () => {
     expect(res.skipped.map((s) => s.reason)).toEqual(['date not readable: "yesterday"', 'no amounts']);
   });
 
+  test('tips written as a negative amount are still a cost', () => {
+    const { res } = run('Date,Buy in,Cash out,Tips\n2025-03-01 20:00,100,250,-10\n2025-03-02 20:00,100,250,10\n');
+    expect(res.sessions.map((s) => [s.expenses, profit(s)])).toEqual([[1000, 14000], [1000, 14000]]);
+  });
+
   test('a full end date-time and a currency column', () => {
     const { res } = run(
       'Start,End,Buy in,Cash out,Currency\n2025-03-01 20:00,2025-03-02 02:15,100,250,usd\n',
