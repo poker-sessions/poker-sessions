@@ -4,7 +4,7 @@
 
 - Goal: an iPhone web app (PWA on GitHub Pages) for live cash-game sessions. Data lives on the phone (IndexedDB) and is
   backed up on every save to a **private** GitHub repo. Imports from Poker Manager (Android) and Poker Bankroll Tracker.
-- Plan: `docs/PLAN.md`.
+- Original plan: `docs/PLAN.md` (background; `README.md` and `PROGRESS.md` are current).
 - **Checkpoint often**: after every sub-task, update `PROGRESS.md`
   (done / next / open questions) and make a git commit. Keep checkpoints short.
 - **Privacy**: this app repo is public. Never commit real session data or real exports, and do not keep them in this

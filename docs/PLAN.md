@@ -1,5 +1,8 @@
 # Plan: poker session tracker web app (iPhone, hosted on GitHub)
 
+> This is the original plan, kept for the reasons behind the design. The app has moved on in places (exchange rates, the
+> start screen, past sessions, file names). What it does today is in `README.md`, and what changed when in `PROGRESS.md`.
+
 ## Context
 
 **In short:** a web app you add to your iPhone Home Screen. It opens like a normal app, works offline and keeps

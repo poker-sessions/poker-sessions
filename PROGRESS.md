@@ -119,7 +119,7 @@
 - Possible: show the start time on the live screen, with a tap to change it (today: "Edit details").
 
 ## Notes for later sessions
-- The user pushes themselves (`git push` to `main` deploys). Ask before pushing.
+- A push to `main` deploys. The user has Claude push, but is asked each time.
 - `gh` is signed in inside the dev shell (`nix develop -c gh ...`), but git has no credential helper, so a plain
   `git push` or `git fetch` fails. For one command: `nix develop -c git -c 'credential.helper=!gh auth git-credential' push origin main`.
   After backups from the phone, `~/code/poker-sessions-data` is behind until it is pulled the same way.

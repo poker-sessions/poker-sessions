@@ -20,9 +20,12 @@ works offline and keeps its data on the phone. Every save is also committed to a
 
 ## Install on the iPhone
 
-1. Open `https://<your-user>.github.io/poker-sessions/` in **Safari**.
+1. Open <https://poker-sessions.github.io/poker-sessions/> in **Safari**.
 2. Tap Share → **Add to Home Screen**. Open it from the Home Screen from then on. Home Screen apps keep their storage;
    Safari tabs may lose theirs after weeks unused.
+
+After an update, the app shows "A new version is ready" with a Reload button. The version is at the bottom of Settings.
+If the message does not come, swipe the app away and open it again.
 
 ## Set up the backup (once)
 
@@ -97,7 +100,7 @@ nix develop -c npx vite --host 127.0.0.1 --port 5317 &
 nix develop -c node scripts/screenshots.mjs http://127.0.0.1:5317/poker-sessions/ /some/out/dir
 ```
 
-Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`; Settings → Pages → Source: GitHub Actions).
+Versions follow [semantic versioning](https://semver.org). Pushing to `main` deploys to GitHub Pages (`.github/workflows/deploy.yml`; Settings → Pages → Source: GitHub Actions).
 This repo is public, so real exports are never kept in this folder. `tests/private.test.ts` checks the importers
 against the ones in the private data repo (`../poker-sessions-data/imports`, or `POKER_DATA_DIR/imports`) when that
 folder exists, and is skipped otherwise.

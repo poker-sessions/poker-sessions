@@ -86,7 +86,7 @@ function AddRow(props: { placeholder: string; onAdd: (v: string) => Promise<stri
 }
 
 /** NLHE, PLO, the user's games, then "+ Add game…". */
-export function GamePicker({ value, onChange, settings }: { value: string; onChange: (g: string) => void; settings: Settings }) {
+function GamePicker({ value, onChange, settings }: { value: string; onChange: (g: string) => void; settings: Settings }) {
   const [adding, setAdding] = useState(false);
   const opts = visibleGames(settings);
   if (value && !opts.includes(value)) opts.push(value);
