@@ -121,7 +121,7 @@
   one unless that is still to come (`fromInputValue`), imports use the length stated in the file (`endAfter`), and a
   matched CSV no longer loses an hour past midnight. Live sessions were right already. The sessions imported before
   were corrected in the data repo. 192 tests.
-- 2026-12-25, 0.3.2: review of the whole app for bugs and code quality, as the user asked. Not pushed yet. Fixed so far:
+- 2026-12-25, 0.3.2: review of the whole app for bugs and code quality, as the user asked. Pushed at the user's request. Fixed:
   - Forms: Enter in "+ Add game…" or "+ Add currency…" also submitted the form around it, so the session was started
     or saved with the old game; now it only adds (`AddRow` in `ui/fields.tsx`). An end time still to come is refused
     (`validate`, which the Live screen now uses too). The rebuy form's message stayed after Cancel. Two taps on Start
@@ -181,7 +181,6 @@
   import does neither on purpose.
 
 ## Waiting on the user
-- 0.3.2 is committed, not pushed: push to deploy?
 - Enter in the "new location" box starts (or saves) the session, like any form. Keep, or make it only close the keyboard?
 - A session played in another time zone is shown in the phone's current time zone: a late session abroad can be listed
   under the next day or month at home, while its exchange rate is that of the day at the table. Show the table's clock?
