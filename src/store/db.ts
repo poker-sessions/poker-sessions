@@ -8,13 +8,25 @@ interface Schema extends DBSchema {
 
 let dbp: Promise<IDBPDatabase<Schema>> | null = null;
 
+/**
+ * Opened once and kept. Should the browser end the connection (it can, with an app left in the background for long),
+ * or the opening fail, the next use starts again instead of failing until the app is loaded anew.
+ */
 function db() {
-  return (dbp ??= openDB<Schema>('poker-sessions', 1, {
-    upgrade(d) {
-      d.createObjectStore('sessions', { keyPath: 'id' });
-      d.createObjectStore('kv');
-    },
-  }));
+  if (!dbp) {
+    const forget = () => {
+      dbp = null;
+    };
+    dbp = openDB<Schema>('poker-sessions', 1, {
+      upgrade(d) {
+        d.createObjectStore('sessions', { keyPath: 'id' });
+        d.createObjectStore('kv');
+      },
+      terminated: forget,
+    });
+    dbp.catch(forget);
+  }
+  return dbp;
 }
 
 export async function allSessions(): Promise<Session[]> {

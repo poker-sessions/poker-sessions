@@ -35,6 +35,7 @@ export interface AppState {
   rateTries: RateTries; // device only
   rateErrors: Record<string, string>; // currency → why its last request failed; not saved
   filter: SessionFilter; // not saved: opening the app starts without one
+  problem?: string; // a failure nothing else reports, such as a save the storage refused; not saved
 }
 
 const NO_SYNC: SyncStatus = { dirty: false, seq: 0, pending: 0, syncing: false };
@@ -171,6 +172,15 @@ export function setRateError(currency: string, reason?: string) {
   const { [currency]: _old, ...others } = state.rateErrors;
   set({ rateErrors: reason ? { ...others, [currency]: reason } : others });
 }
+
+/**
+ * Shows a failure that nothing else reports. Without it a save refused by the device's storage (full, or closed by
+ * the system) would look like a button that does nothing.
+ */
+export function reportProblem(reason: unknown) {
+  set({ problem: (reason instanceof Error ? reason.message : String(reason)) || 'unknown error' });
+}
+export const dismissProblem = () => set({ problem: undefined });
 
 /** Takes a function, so quick taps build on each other instead of on what was last drawn. */
 export const changeFilter = (change: (f: SessionFilter) => SessionFilter) => set({ filter: change(state.filter) });

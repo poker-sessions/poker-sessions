@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
 import { isRunning } from './model/session';
-import { useAppState } from './state';
+import { dismissProblem, useAppState } from './state';
 import { SyncBadge } from './ui/Backup';
 import { ImportPage } from './ui/ImportPage';
 import { LivePage } from './ui/LivePage';
@@ -47,7 +47,13 @@ export function App() {
   }, []);
   useEffect(() => window.scrollTo(0, 0), [page, arg]);
 
-  if (!st.loaded) return <div class="loading">Loading…</div>;
+  if (!st.loaded) {
+    return (
+      <div class="loading" role={st.problem ? 'alert' : undefined}>
+        {st.problem ? `The sessions stored on this device could not be opened (${st.problem}). Close the app and open it again.` : 'Loading…'}
+      </div>
+    );
+  }
 
   let body;
   switch (page) {
@@ -68,6 +74,15 @@ export function App() {
       {update && (
         <div class="banner">
           A new version is ready. <button class="btn small primary" onClick={update}>Reload</button>
+        </div>
+      )}
+      {st.problem && (
+        <div class="banner problem" role="alert">
+          <span>
+            Something went wrong ({st.problem}). A change you just made may not be saved: check it, or close the app and
+            open it again.
+          </span>
+          <button class="btn small" onClick={dismissProblem}>OK</button>
         </div>
       )}
       <main class="page"><Screen key={`${page}/${arg ?? ''}`}>{body}</Screen></main>

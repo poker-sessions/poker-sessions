@@ -136,6 +136,13 @@
   - A second save of one session within the same second could lose against the first in the merge (stamps are whole
     seconds, a tie is decided by content), and a save after another device with a faster clock could lose too.
     `touch` now stamps every save later than the version it replaces. 200 tests.
+  - `parseBackup` took any text a browser reads as a date ("Dec 19, 2026"), and a buy-in time that is no time: now only
+    times written as the app writes them. `tests/private.test.ts` also reads the real backup, so a stricter check
+    cannot lock it out unnoticed.
+  - A save that failed in the device's storage showed nothing, and storage that could not be opened left "Loading…"
+    for good. Both now say so (`reportProblem` in `state.ts`, the listeners in `main.tsx`, the banner in `app.tsx`),
+    and a connection the browser ended is opened again (`store/db.ts`). Checked in the browser by making the
+    storage fail; not seen failing on the phone. 202 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

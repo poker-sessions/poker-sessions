@@ -53,6 +53,7 @@ label.btn { position: relative; }
 .page { flex: 1; padding: 16px 16px calc(var(--tab-inset) + 70px); max-width: 640px; width: 100%; margin: 0 auto; }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
 .banner { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 16px; background: var(--surface-2); }
+.banner.problem { font-size: 0.9rem; border-bottom: 1px solid var(--danger); }
 
 /* Tab bar */
 .tabbar {

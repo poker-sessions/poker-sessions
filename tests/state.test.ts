@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeAll, expect, test } from 'vitest';
-import { deleteSession, getState, loadState, saveSession, saveMessage, updateSettings } from '../src/state';
+import { deleteSession, dismissProblem, getState, loadState, reportProblem, saveSession, saveMessage, updateSettings } from '../src/state';
 import { withGame } from '../src/model/settings';
 import * as db from '../src/store/db';
 import { mk } from './helpers';
@@ -22,6 +22,15 @@ test('a delete is a tombstone; several waiting changes share one message', async
   expect((await db.allSessions())[0].deleted).toBe(true);
   expect(getState().sync.pending).toBe(2);
   expect(getState().sync.message).toMatch(/^Delete: .* \(\+1 earlier change\)$/);
+});
+
+test('a failure nothing else reports is kept to be shown, until it is dismissed', () => {
+  reportProblem(new DOMException('Connection to Indexed Database server lost', 'UnknownError'));
+  expect(getState().problem).toBe('Connection to Indexed Database server lost');
+  reportProblem(undefined);
+  expect(getState().problem).toBe('undefined');
+  dismissProblem();
+  expect(getState().problem).toBeUndefined();
 });
 
 test('settings persist and reload', async () => {
