@@ -96,6 +96,9 @@
   instead of 42px: `--tab-inset` in `style.css`), and the page no longer bounces at its ends, which lifted the bar off
   the bottom edge (`overscroll-behavior` was on the body, where it does nothing for the page's own scrolling; now on
   the root). Checked only in a simulated safe area, not on the phone. Pushed and deployed at the user's request.
+- 2026-12-25: the tab bar change is confirmed on the phone. The app now looks for a new version whenever it comes back
+  to the front (`onRegisteredSW` in `main.tsx`): iOS brings a Home Screen app back without loading the page again, so
+  "A new version is ready" showed only after the app was swiped away. Tested with two local builds and a preview server.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
