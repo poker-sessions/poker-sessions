@@ -22,12 +22,12 @@ test('finished: currency, not running, not deleted, date range', () => {
   expect(finished(all, { currency: 'EUR', from: Date.parse('2026-12-03T00:00:00+01:00') })).toEqual([b]);
 });
 
-test('totals, per hour, bb/hr in the big blind (not the third blind)', () => {
+test('totals after expenses, per hour, bb/hr in the biggest blind (the third one when there is one)', () => {
   const t = totals([a, b]);
-  expect(t).toMatchObject({ sessions: 2, wins: 1, minutes: 360, profit: 20000, expenses: 1000 });
-  expect(perHour(t)).toBeCloseTo(20000 / 6);
-  // a: +400 / 3 = +133.3 bb; b: −200 / 2 = −100 bb (big blind 2, not the third blind 5). 6 hours.
-  expect(bbPerHour(t)).toBeCloseTo((400 / 3 - 100) / 6);
+  expect(t).toMatchObject({ sessions: 2, wins: 1, minutes: 360, profit: 19000, expenses: 1000 });
+  expect(perHour(t)).toBeCloseTo(19000 / 6);
+  // a: +400 / 3 = +133.3 bb; b: −200 and 10 of tips / 5 = −42 bb (the third blind 5, not the big blind 2). 6 hours.
+  expect(bbPerHour(t)).toBeCloseTo((400 / 3 - 42) / 6);
   expect(winRate(t)).toBe(0.5);
 });
 
@@ -57,10 +57,14 @@ test('totals and the running line convert each session at its own rate; big blin
   const list = [mk(), mk({ currency: 'USD', start: '2026-12-02T20:00:00+01:00', end: '2026-12-03T00:00:00+01:00', expenses: 1000 })]; // +400 each, 4 h
   const rateOf = (s: { currency: string }) => (s.currency === 'USD' ? 0.9 : 1);
   const t = totals(list, rateOf);
-  expect(t).toMatchObject({ profit: 40000 + 36000, expenses: 900, minutes: 480 });
+  expect(t).toMatchObject({ profit: 40000 + 35100, expenses: 900, minutes: 480 }); // (400 − 10) × 0.9
   expect(bbPerHour(t)).toBeCloseTo(bbPerHour(totals(list))!);
-  expect(cumulative(list, rateOf).map((p) => p.total)).toEqual([40000, 76000]);
+  expect(cumulative(list, rateOf).map((p) => p.total)).toEqual([40000, 75100]);
   expect(finished(list, {})).toHaveLength(2); // no currency: all of them
+});
+
+test('tips can turn a small win into a loss', () => {
+  expect(totals([mk({ cashOut: 30500, expenses: 1000 })])).toMatchObject({ wins: 0, profit: -500 }); // 300 in, 305 out, 10 of tips
 });
 
 test('groupBy stakes', () => {
@@ -69,7 +73,7 @@ test('groupBy stakes', () => {
 });
 
 test('cumulative is in date order', () => {
-  expect(cumulative([b, a]).map((p) => p.total)).toEqual([40000, 20000]);
+  expect(cumulative([b, a]).map((p) => p.total)).toEqual([40000, 19000]);
 });
 
 test('currenciesUsed, most used first', () => {

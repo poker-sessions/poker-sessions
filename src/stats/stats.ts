@@ -1,13 +1,13 @@
 import { durationMinutes, profit, stakesWithCurrency, type Blinds, type Session } from '../model/session';
 
-/** The blind that bb/hr is measured in. The big blind, even when a third blind is present. */
-export const rateBlind = (b: Blinds) => b.bb;
+/** The blind that bb/hr is measured in: the biggest one, so the third blind when there is one (10 at 5/5/10). */
+export const rateBlind = (b: Blinds) => Math.max(b.bb, b.third ?? 0);
 
 export interface Totals {
   sessions: number;
   wins: number;
   minutes: number;
-  profit: number; // cents, before expenses
+  profit: number; // cents, after expenses
   expenses: number;
   bbWon: number; // big blinds won, over sessions with known blinds
   bbMinutes: number; // minutes of those sessions

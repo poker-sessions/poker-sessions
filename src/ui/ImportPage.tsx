@@ -175,7 +175,7 @@ function Preview(props: { st: AppState; prep: Extract<Prepared, { kind: 'table' 
         })}
       </div>
       {preview.summary.from && (
-        <p class="hint">From {formatDate(preview.summary.from)} to {formatDate(preview.summary.to!)}. Check these totals against the other app.</p>
+        <p class="hint">From {formatDate(preview.summary.from)} to {formatDate(preview.summary.to!)}. Profit is after tips and expenses. Check these totals against the other app.</p>
       )}
       {preview.newGames.length > 0 && <p class="hint">New games added to your list: {preview.newGames.join(', ')}.</p>}
       {preview.newCurrencies.length > 0 && <p class="hint">New currencies added: {preview.newCurrencies.join(', ')}.</p>}

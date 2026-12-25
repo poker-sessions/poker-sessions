@@ -105,7 +105,7 @@ describe('pipeline', () => {
     expect(a).toMatchObject({ start: sessions[0].start, location: 'Casino A', game: 'NLHE', blinds: { sb: 100, bb: 300 }, cashOut: 70000, expenses: 1500, currency: 'EUR', notes: 'deep, "fun" game' });
     expect(b).toMatchObject({ game: 'PLO', blinds: { sb: 100, bb: 300, third: 600 }, cashOut: 0, currency: 'GBP' });
     expect(b.buyIns.map((x) => x.amount)).toEqual([50000, 25000]);
-    expect(pv.summary).toMatchObject({ count: 2, minutes: 420, profit: { EUR: 40000, GBP: -75000 } });
+    expect(pv.summary).toMatchObject({ count: 2, minutes: 420, profit: { EUR: 38500, GBP: -75000 } });
     expect(pv.newGames).toEqual([]);
 
     const again = previewImport(p, { dateOrder: 'ymd', currency: 'EUR' }, pv.fresh, DEFAULT_SETTINGS);

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { formatMoney } from '../model/money';
 import { existingName, playedLocations } from '../model/locations';
-import { isRunning, newSession, stakesLabel, totalBuyIn, type Session } from '../model/session';
+import { isRunning, newSession, profit, stakesLabel, totalBuyIn, type Session } from '../model/session';
 import { visibleGames } from '../model/settings';
 import { lastBuyIn, lastPlayed, playedStakes, type StakeDraft } from '../model/stakes';
 import { formatClock, formatTime, fromInputValue, nowIso } from '../model/time';
@@ -74,6 +74,7 @@ function Running({ s }: { s: Session }) {
   const [endedAt, setEndedAt] = useState('');
   const [error, setError] = useState('');
   const invested = totalBuyIn(s);
+  const result = profit({ ...s, cashOut, expenses });
   const elapsed = now.getTime() - Date.parse(s.start) - (s.breakMinutes ?? 0) * 60000;
 
   async function rebuy() {
@@ -144,14 +145,10 @@ function Running({ s }: { s: Session }) {
       {mode === 'end' && (
         <form class="card stack" onSubmit={(e) => { e.preventDefault(); end(); }}>
           <Field label="Cash-out"><MoneyInput value={cashOut} onChange={setCashOut} autoFocus placeholder="Chips you leave with" /></Field>
-          {cashOut !== undefined && (
-            <div class={'result ' + profitClass(cashOut - invested)}>
-              {coloredMoney(cashOut - invested, s.currency)}
-            </div>
-          )}
-          <Field label="Tips and expenses" hint="Optional. Stats show profit before and after these.">
+          <Field label="Tips and expenses" hint="Optional. They come off your profit.">
             <MoneyInput value={expenses} onChange={setExpenses} placeholder="0" />
           </Field>
+          {result !== undefined && <div class={'result ' + profitClass(result)}>{coloredMoney(result, s.currency)}</div>}
           <Field label="Notes"><textarea class="input" rows={2} value={notes} onInput={(e) => setNotes(e.currentTarget.value)} /></Field>
           <Field label="Ended at" hint="Leave empty to end now.">
             <input class="input" type="datetime-local" value={endedAt} onInput={(e) => setEndedAt(e.currentTarget.value)} />

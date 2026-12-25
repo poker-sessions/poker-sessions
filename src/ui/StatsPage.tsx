@@ -62,7 +62,7 @@ export function StatsPage({ st, view }: { st: AppState; view?: string }) {
             <Tile label="Hours" value={(t.minutes / 60).toFixed(t.minutes < 600 ? 1 : 0)} />
             <Tile label="Sessions" value={String(t.sessions)} />
             <Tile label="Winning" value={wr === undefined ? '–' : `${Math.round(wr * 100)}%`} />
-            {t.expenses > 0 && <Tile label="After expenses" value={result(t.profit - t.expenses)} cls={profitClass(t.profit - t.expenses)} />}
+            {t.expenses > 0 && <Tile label="Before expenses" value={result(t.profit + t.expenses)} cls={profitClass(t.profit + t.expenses)} />}
             {t.expenses > 0 && <Tile label="Expenses" value={formatMoney(shown(t.expenses), currency)} />}
           </div>
 

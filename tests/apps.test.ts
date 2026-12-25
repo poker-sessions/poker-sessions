@@ -83,7 +83,7 @@ describe('Poker Bankroll Tracker', () => {
     expect(usd).toMatchObject({ expenses: 12000, currency: 'USD' });
     expect(formatStakes(eur2.blinds)).toBe('5/5/10');
     expect(gbp.currency).toBe('GBP');
-    expect(pv.summary.profit).toEqual({ EUR: -20000, USD: 50000, GBP: 6000 });
+    expect(pv.summary.profit).toEqual({ EUR: -20000, USD: 38000, GBP: 6000 }); // like that app's own total: after expenses
     expect(pv.summary.minutes).toBe(180 + 360 + 240 + 120);
   });
 });

@@ -95,7 +95,7 @@ describe('mapped import', () => {
     expect(res.skipped).toEqual([{ row: 3, reason: 'tournament (cash games only)' }]);
     const [a, b] = res.sessions;
     expect(a).toMatchObject({ start: '2025-02-13T20:00:00+01:00', end: '2025-02-14T00:00:00+01:00', game: 'NLHE', blinds: { sb: 100, bb: 200 }, expenses: 1000, currency: 'GBP' });
-    expect(profit(a)).toBe(-12000);
+    expect(profit(a)).toBe(-13000); // −120 and 10 of expenses
     expect(b.game).toBe('NLHE');
     expect(profit(b)).toBe(8500);
     expect(res.warnings.join(' ')).toMatch(/2 rows had only a result/);

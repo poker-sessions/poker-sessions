@@ -11,6 +11,7 @@ works offline and keeps its data on the phone. Every save is also committed to a
 - Last 3 months at a glance on the first screen: profit, hourly, a line by date, and last and this calendar month.
   Sessions in other currencies are converted at the exchange rate of the day they were played.
 - Results by stake (€2/2 and £2/2 are separate stakes): profit, hourly, bb/hr and bb/100. Hands per hour (for bb/100) is a setting, 25 by default.
+  bb is the biggest blind, so 10 at 5/5/10. Profit is after tips and expenses, on every screen. Both as in Poker Bankroll Tracker.
 - Graph: profit over your whole history by date, sessions or hours; drag to read off a session.
 - Filters (period, currency, stakes, location, game, won or lost) for the session list and all of Stats. The last 3 months
   always show everything. Opening the app starts without a filter.

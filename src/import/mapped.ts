@@ -236,7 +236,7 @@ export function mappedImporter(m: Mapping, app: SourceApp, label: string, t: Tab
           notes: get(r, 'notes') || undefined,
         }));
       });
-      if (rebuilt) out.warnings.push(`${rebuilt} rows had only a result: buy-in and cash-out were set from it (the profit is right).`);
+      if (rebuilt) out.warnings.push(`${rebuilt} rows had only a result: buy-in and cash-out were set from it, before any expenses.`);
       if (assumedNlhe) out.warnings.push(`${assumedNlhe} rows had no game: set to NLHE.`);
       const noEnd = out.sessions.filter((s) => !s.end).length;
       if (noEnd) out.warnings.push(`${noEnd} sessions have no end time or duration, so they count 0 hours.`);

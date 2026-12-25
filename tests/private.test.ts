@@ -38,10 +38,10 @@ for (const name of files) {
     // Every cash row imported, every other row skipped.
     expect(pv.fresh.length).toBe(cash.length);
     expect(pv.result.skipped.length).toBe(rows.length - cash.length);
-    // Total profit (all currencies together) equals cash-out minus everything put in, row by row.
+    // Total profit (all currencies together) equals cash-out minus everything put in and the expenses, row by row.
     const expected = cash.reduce((a, r) => a + (isPm
-      ? num(r['Cashed Out']) - num(r.Buyin) - num(r.Rebuy)
-      : num(r.grossprofit)), 0);
+      ? num(r['Cashed Out']) - num(r.Buyin) - num(r.Rebuy) - num(r.Expenses)
+      : num(r.totalprofit)), 0);
     const got = Object.values(pv.summary.profit).reduce((a, b) => a + b, 0);
     expect(got).toBe(expected);
     // Shown on this machine only, to compare with what the source app says. Do not paste it anywhere public.

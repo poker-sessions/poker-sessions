@@ -37,15 +37,9 @@ export interface Session {
 
 export const totalBuyIn = (s: Pick<Session, 'buyIns'>) => s.buyIns.reduce((sum, b) => sum + b.amount, 0);
 
-/** Cash-out minus every buy-in. Undefined while running. */
+/** Cash-out minus every buy-in and the expenses (tips etc.): what "profit" means everywhere. Undefined while running. */
 export function profit(s: Session): number | undefined {
-  return s.cashOut === undefined ? undefined : s.cashOut - totalBuyIn(s);
-}
-
-/** Profit after expenses (tips etc.). */
-export function netProfit(s: Session): number | undefined {
-  const p = profit(s);
-  return p === undefined ? undefined : p - (s.expenses ?? 0);
+  return s.cashOut === undefined ? undefined : s.cashOut - totalBuyIn(s) - (s.expenses ?? 0);
 }
 
 export const isRunning = (s: Session) => !s.deleted && s.cashOut === undefined;

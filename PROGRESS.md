@@ -112,6 +112,10 @@
   each rebuy (always saved) is now also shown in the session's form. Version numbers from here on (CLAUDE.md).
 - 2026-12-25, 0.2.1: "Add past session" removed, as the user asked: a past session is a live one with "Started earlier?"
   and "Ended at", with the total bought in as its one buy-in.
+- 2026-12-25, 0.3.0, as the user asked, both as Poker Bankroll Tracker does it: profit is after tips and expenses everywhere
+  (`profit` in `model/session.ts`; won or lost, the exports and commit messages too; Stats keeps "Before expenses" and
+  "Expenses"), and bb/hr and bb/100 are in the biggest blind, so the third one when there is one (`rateBlind`). The saved
+  sessions are unchanged. 187 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

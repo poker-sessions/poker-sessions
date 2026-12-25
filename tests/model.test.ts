@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { amountToInput, formatMoney, parseMoney, plainSigned } from '../src/model/money';
 import {
-  alignBuyIns, durationMinutes, endIfCashedOut, formatStakes, profit, netProfit, runningProblems, stakesLabel, validate,
+  alignBuyIns, durationMinutes, endIfCashedOut, formatStakes, profit, runningProblems, stakesLabel, validate,
 } from '../src/model/session';
 import { DEFAULT_SETTINGS, mergeSettings, parseHandsPerHour, withCurrency, withGame } from '../src/model/settings';
 import { fromInputValue, formatDuration, monthsAgo, toInputValue, toLocalIso } from '../src/model/time';
@@ -68,7 +68,7 @@ describe('session', () => {
     expect(stakesLabel({ blinds: { sb: 100, bb: 300 }, game: 'PLO' })).toBe('1/3 PLO');
     expect(stakesLabel({ game: 'NLHE' })).toBe('NLHE, stakes unknown');
   });
-  test('profit counts every rebuy', () => {
+  test('profit counts every rebuy, and the expenses', () => {
     const s = mk({
       buyIns: [
         { amount: 30000, at: '2026-12-01T20:00:00+01:00' },
@@ -77,8 +77,7 @@ describe('session', () => {
       cashOut: 100000,
       expenses: 1500,
     });
-    expect(profit(s)).toBe(40000);
-    expect(netProfit(s)).toBe(38500);
+    expect(profit(s)).toBe(38500);
     expect(profit(mk({ cashOut: undefined }))).toBeUndefined();
   });
   test('duration minus breaks; running sessions count to now', () => {
