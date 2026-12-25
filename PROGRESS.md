@@ -166,7 +166,7 @@
   ones entered afterwards carry the offset of the device that wrote them, with the clock time as given. Checked in the
   browser with a made-up session nine hours away. Pushed at the user's request. 208 tests.
 - 2026-12-25, 0.3.4, as the user decided: Enter in the "New location" box only closes the keyboard (`LocationPicker` in
-  `ui/fields.tsx`); it used to start or save the session. Not pushed yet.
+  `ui/fields.tsx`); it used to start or save the session. Pushed at the user's request.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
@@ -192,4 +192,4 @@
   import does neither on purpose.
 
 ## Waiting on the user
-- 0.3.4 is committed, not pushed: push to deploy?
+- Nothing.
