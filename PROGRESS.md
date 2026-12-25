@@ -86,23 +86,24 @@
   session of 0 minutes, now it ends the session at that moment (`endIfCashedOut`); a start in the future and an end time
   without a cash-out are refused (`runningProblems`; the start form refuses a future start too); the first buy-in moves
   with the start (`alignBuyIns`); a rebuy added there is timed now. `screenshots.mjs` covers these. 177 tests.
+- 2026-12-25, deployed. App: public repo `poker-sessions/poker-sessions` in an organization that holds only this repo, so the
+  app has an address of its own: <https://poker-sessions.github.io/poker-sessions/>. Data: private repo
+  `poker-sessions-data` under the user's personal account. On the app repo: only actions created by GitHub, pinned to a
+  commit; read-only workflow permissions; a ruleset on `main` (no deletion, no force push); only `main` deploys to Pages.
+  Checked after the first deploy: the served files are what a local build of the same commit gives. The phone is
+  connected with its own fine-grained token and the backup has run against real GitHub in both directions.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
 - Possible: a new export from the other app brings back a location's old name (no alias list); rename it again.
+- Possible: show the start time on the live screen, with a tap to change it (today: "Edit details").
+
+## Notes for later sessions
+- The user pushes themselves (`git push` to `main` deploys). Ask before pushing.
+- `gh` is signed in inside the dev shell (`nix develop -c gh ...`). `git fetch` on the data repo needs the user's own
+  terminal: after backups from the phone, `~/code/poker-sessions-data` is behind until they pull.
+- The phone's token has an expiry: when the badge says "Backup failed", make a new one and connect again. One token per
+  device. A lost device: delete its token on GitHub.
 
 ## Waiting on the user
-- **The user pushes to GitHub themselves, later (decided 2026-12-19). Keep everything local: don't create repos or push.**
-  When they do: public repo named `poker-sessions` (the `BASE` path in `vite.config.ts` assumes that name),
-  Settings → Pages → Source: GitHub Actions, and a **private** `poker-sessions-data` repo: push the local
-  `~/code/poker-sessions-data` there (README has the token steps). The backup has not yet run against real GitHub.
 - The totals Poker Manager and PBT show, to compare with the import (not given yet).
-- Before the first push, decide where the app is served from. Every Pages site of one account shares
-  `<user>.github.io`, and with it this app's stored token and sessions (README → Security). Best: a free organization
-  that holds only this repo. Or a custom domain (`BASE` in `vite.config.ts` becomes `/`). At least: Pages stays off in
-  every other repo of the account.
-- Create the data repo private in one step, then check it:
-  `gh repo create poker-sessions-data --private --source ~/code/poker-sessions-data --push`, then
-  `gh repo view poker-sessions-data --json visibility`.
-- On GitHub: two-factor or a passkey; protect `main`; Actions → allow only actions created by GitHub; look through
-  Settings → Applications for apps with access to all repositories. One token per device, each with an expiry.
