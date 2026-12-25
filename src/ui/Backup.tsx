@@ -26,7 +26,8 @@ export function SyncBadge({ st }: { st: AppState }) {
   } else if (sync.syncing) {
     text = 'Backing up…';
   } else if (sync.error) {
-    text = sync.error.kind === 'offline' ? `Offline · ${sync.pending} not backed up` : sync.error.kind === 'public' ? 'Repo is public' : 'Backup failed';
+    const offline = sync.pending ? `Offline · ${sync.pending} not backed up` : 'Offline';
+    text = sync.error.kind === 'offline' ? offline : sync.error.kind === 'public' ? 'Repo is public' : 'Backup failed';
     cls = sync.error.kind === 'offline' ? 'warn' : 'bad';
   } else if (sync.dirty) {
     text = `${sync.pending} not backed up`;

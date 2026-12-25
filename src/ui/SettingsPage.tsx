@@ -2,13 +2,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { backupJson, sessionsCsv, shareFile } from '../export';
 import { locationCounts, mergeTarget } from '../model/locations';
 import { parseHandsPerHour, visibleCurrencies, withCurrency, withGame, withGameRenamed } from '../model/settings';
+import { nowIso } from '../model/time';
 import { renameLocation, saveSessions, updateSettings, type AppState } from '../state';
 import { BackupSettings } from './Backup';
 import { CurrencyPicker, Field } from './fields';
 
 export function SettingsPage({ st }: { st: AppState }) {
   const s = st.settings;
-  const today = new Date().toISOString().slice(0, 10);
+  const today = nowIso().slice(0, 10);
 
   async function renameGame(from: string, raw: string): Promise<string | void> {
     const to = raw.trim();

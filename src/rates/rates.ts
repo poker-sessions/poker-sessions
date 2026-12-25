@@ -59,6 +59,10 @@ export async function fetchRates(currency: string, range: DayRange): Promise<Rec
   const query = new URLSearchParams({ ...range, base: PIVOT, quotes: currency });
   const r = await fetch(`${API}?${query}`, { signal: AbortSignal.timeout(15_000) });
   if (!r.ok) throw new RateError(`the exchange rate service has no answer for ${currency} (error ${r.status})`);
-  const rows = (await r.json()) as { date: string; quote: string; rate: number }[];
-  return Object.fromEntries(rows.filter((x) => x.quote === currency && x.rate > 0).map((x) => [x.date, x.rate]));
+  const rows: unknown = await r.json();
+  if (!Array.isArray(rows)) throw new RateError(`the exchange rate service sent something other than rates for ${currency}`);
+  // Only a rate for a day goes into the cache: the days kept decide what is asked for the next time.
+  const isRate = (x: Partial<{ date: unknown; quote: unknown; rate: unknown }> | null): x is { date: string; quote: string; rate: number } =>
+    !!x && x.quote === currency && typeof x.rate === 'number' && x.rate > 0 && typeof x.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.date);
+  return Object.fromEntries(rows.filter(isRate).map((x) => [x.date, x.rate]));
 }

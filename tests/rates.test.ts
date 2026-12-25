@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { addDays, missingRanges, rateOn, type RateCache } from '../src/rates/rates';
-import { MAX_TRIES, refreshRates, refreshRatesAfterImport } from '../src/rates/refresh';
+import { MAX_TRIES, refreshRates, refreshRatesAfterImport, triesToday } from '../src/rates/refresh';
 import { getState, loadState, saveSessions } from '../src/state';
 import { mk } from './helpers';
 
@@ -75,6 +75,8 @@ describe('refreshRates', () => {
       await refreshRates({ now: day(23) });
     }
     expect(getState().rateTries).toEqual({ day: '2026-12-23', counts: { USD: MAX_TRIES, GBP: MAX_TRIES } });
+    expect(triesToday(getState().rateTries, day(23))).toBe(MAX_TRIES);
+    expect(triesToday(getState().rateTries, day(24))).toBe(0); // yesterday's tries are not today's
     expect(calls()).toHaveLength(2 * (MAX_TRIES - 1)); // one each was used in the test above
     await refreshRates({ now: day(23), force: true }); // "Fetch now"
     expect(calls()).toHaveLength(2 * MAX_TRIES);
@@ -109,6 +111,18 @@ describe('refreshRates', () => {
     expect(getState().rateErrors.XXX).toContain('422');
     vi.stubGlobal('fetch', vi.fn(async () => reply([])));
     await refreshRates({ now: day(26), force: true });
+    expect(getState().rateErrors).toEqual({});
+  });
+
+  test('an answer that is not a list of rates is reported, and entries that are no rate for a day are left out', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (u: string) => (u.includes('GBP')
+      ? new Response(JSON.stringify({ message: 'maintenance' }))
+      : new Response(JSON.stringify([{ date: 'zzz', quote: 'USD', rate: 3 }, { date: '2026-12-27', quote: 'USD', rate: '3' }, null, { date: '2026-12-28', quote: 'USD', rate: 3 }])))));
+    await refreshRates({ now: day(28), force: true });
+    expect(getState().rateErrors.GBP).toContain('something other than rates');
+    expect(Object.keys(getState().rates.USD).filter((d) => d > '2026-12-26' || d === 'zzz')).toEqual(['2026-12-28']);
+    vi.stubGlobal('fetch', vi.fn(async () => reply([])));
+    await refreshRates({ now: day(28), force: true });
     expect(getState().rateErrors).toEqual({});
   });
 

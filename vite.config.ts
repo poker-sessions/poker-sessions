@@ -30,11 +30,12 @@ function csp(): Plugin {
   return {
     name: 'csp-meta',
     apply: 'build',
-    transformIndexHtml: (html) =>
-      html.replace(
-        '<meta charset="UTF-8" />',
-        `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
-      ),
+    transformIndexHtml(html) {
+      const after = '<meta charset="UTF-8" />';
+      // Without this line the build would go on without a policy, and nothing would show that it is missing.
+      if (!html.includes(after)) throw new Error(`index.html has no ${after} line to put the Content Security Policy after`);
+      return html.replace(after, `${after}\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`);
+    },
   };
 }
 

@@ -143,6 +143,9 @@
     for good. Both now say so (`reportProblem` in `state.ts`, the listeners in `main.tsx`, the banner in `app.tsx`),
     and a connection the browser ended is opened again (`store/db.ts`). Checked in the browser by making the
     storage fail; not seen failing on the phone. 202 tests.
+  - Small: the badge says "Offline" instead of "Offline · 0 not backed up"; the "Not counted" note counted yesterday's
+    tries as today's (`triesToday`); the export's file name has the day here, not in UTC; the build stops when the
+    CSP line cannot be put into the page; only a rate for a day goes into the rate cache. 203 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
