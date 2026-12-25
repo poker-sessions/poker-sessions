@@ -123,7 +123,7 @@ function upsert(list: Session[], changed: Session[]): Session[] {
 }
 
 export async function saveSessions(list: Session[], message: string): Promise<Session[]> {
-  const touched = list.map(touch);
+  const touched = list.map((s) => touch(s));
   await db.putSessions(touched);
   set({ sessions: upsert(state.sessions, touched) });
   await markChanged(message);

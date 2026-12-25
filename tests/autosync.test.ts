@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { beforeAll, expect, test } from 'vitest';
+import { beforeAll, expect, test, vi } from 'vitest';
 import { parseBackup } from '../src/model/backup';
 import { getState, loadState, saveMessage, saveSession, setGithub } from '../src/state';
 import { BACKUP_PATH, queueUpload, requestSync, setRepoFactory } from '../src/sync/sync';
@@ -35,6 +35,25 @@ test('offline: the change stays waiting with an offline error, then goes through
   expect(getState().sync.dirty).toBe(false);
   expect(getState().sync.error).toBeUndefined();
   expect(repo.commits.at(-1)!.message).toBe('Save: x2');
+});
+
+test('a second save within the same second, while the first is on its way to the backup, is the one kept', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-20T20:00:00.100+01:00'));
+  try {
+    await saveSession(mk({ id: 'twice', cashOut: 90000 }), 'first');
+    let second: Promise<unknown> | undefined;
+    repo.beforePut = () => {
+      second = saveSession({ ...getState().sessions.find((x) => x.id === 'twice')!, cashOut: 10000 }, 'second');
+    };
+    await requestSync();
+    await second;
+    await requestSync();
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(getState().sessions.find((x) => x.id === 'twice')!.cashOut).toBe(10000);
+  expect(parseBackup(repo.files.get(BACKUP_PATH)!.text).sessions.find((x) => x.id === 'twice')!.cashOut).toBe(10000);
 });
 
 test('queued import files are uploaded before the sessions', async () => {

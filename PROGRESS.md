@@ -130,6 +130,12 @@
     backup are joined. Settings now keep the old names (`removedGames`, `withGameRenamed` and `mergeSettings` in
     `model/settings.ts`); older backups read as before. Limit: a device whose settings are newer and that never saw
     the rename still brings the old name back. 196 tests.
+  - The app's own CSV, imported on the device it was exported from, added every session a second time (only imported
+    sessions have a dedupe key). The CSV importer now keeps the id from the file, and `splitNew` counts a session
+    whose id is on the device as already there. 198 tests.
+  - A second save of one session within the same second could lose against the first in the merge (stamps are whole
+    seconds, a tie is decided by content), and a save after another device with a faster clock could lose too.
+    `touch` now stamps every save later than the version it replaces. 200 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { amountToInput, formatMoney, parseMoney, plainSigned } from '../src/model/money';
 import {
-  alignBuyIns, durationMinutes, endIfCashedOut, formatStakes, profit, runningProblems, runningSession, stakesLabel, validate,
+  alignBuyIns, durationMinutes, endIfCashedOut, formatStakes, profit, runningProblems, runningSession, stakesLabel, touch, validate,
 } from '../src/model/session';
 import { DEFAULT_SETTINGS, mergeSettings, parseHandsPerHour, withCurrency, withGame, withGameRenamed } from '../src/model/settings';
 import { fromInputValue, formatDuration, monthsAgo, toInputValue, toLocalIso } from '../src/model/time';
@@ -96,6 +96,13 @@ describe('session', () => {
     expect(validate(s, new Date('2026-12-02T00:00:00+01:00'))).toEqual([]);
     expect(validate(s, new Date('2026-12-01T23:59:00+01:00'))).toEqual(['The end time is in the future.']);
     expect(validate(mk({ end: undefined, cashOut: undefined }), new Date('2026-12-01T21:00:00+01:00'))).toEqual([]);
+  });
+  test('a saved change is stamped now, and always later than the version before it', () => {
+    const now = new Date('2026-12-20T20:00:00.400+01:00');
+    const stamp = (updatedAt: string) => touch(mk({ updatedAt }), now).updatedAt;
+    expect(stamp('2026-12-19T08:00:00+01:00')).toBe('2026-12-20T20:00:00+01:00');
+    expect(stamp('2026-12-20T20:00:00+01:00')).toBe('2026-12-20T20:00:01+01:00'); // saved twice within one second
+    expect(stamp('2026-12-20T20:05:00+01:00')).toBe('2026-12-20T20:05:01+01:00'); // the other device's clock is ahead
   });
   test('the running session is the one started last, should there be two', () => {
     const early = mk({ end: undefined, cashOut: undefined });

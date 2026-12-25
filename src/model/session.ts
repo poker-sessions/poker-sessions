@@ -1,5 +1,5 @@
 import { currencySign } from './money';
-import { minutesBetween, nowIso } from './time';
+import { minutesBetween, nowIso, toLocalIso } from './time';
 
 /** Blind amounts in cents. `third` is the optional third blind (e.g. 1/3/6). */
 export interface Blinds {
@@ -94,9 +94,14 @@ export function newSession(fields: NewSessionFields): Session {
   return { id: newId(), source: { app: 'manual' }, ...fields, createdAt: now, updatedAt: now };
 }
 
-/** A copy marked as changed now (merge keeps the newest `updatedAt`). */
-export function touch(s: Session): Session {
-  return { ...s, updatedAt: nowIso() };
+/**
+ * A copy marked as changed now (merge keeps the newest `updatedAt`), and always later than the version it replaces.
+ * Stamps are whole seconds, so a second save within the same second would tie with the first, and so would a save
+ * after another device with a faster clock: the merge could then keep the older of the two.
+ */
+export function touch(s: Session, now: Date = new Date()): Session {
+  const later = Math.max(now.getTime(), (Date.parse(s.updatedAt) || 0) + 1000);
+  return { ...s, updatedAt: toLocalIso(new Date(later)) };
 }
 
 /** "Problems that block saving", or [] when the session is valid. An end still to come would count hours not played. */
