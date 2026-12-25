@@ -164,7 +164,7 @@
   stored changes. In the form, a time typed for a session written in another zone keeps that offset (`fromInputValue`
   with `like`); one written in the phone's zone follows the phone, also across a clock change. Imported sessions and
   ones entered afterwards carry the offset of the device that wrote them, with the clock time as given. Checked in the
-  browser with a made-up session nine hours away. Not pushed yet. 208 tests.
+  browser with a made-up session nine hours away. Pushed at the user's request. 208 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
@@ -191,4 +191,3 @@
 
 ## Waiting on the user
 - Enter in the "new location" box starts (or saves) the session, like any form. Keep, or make it only close the keyboard?
-- 0.3.3 (times on the table's clock) is committed, not pushed: push to deploy?
