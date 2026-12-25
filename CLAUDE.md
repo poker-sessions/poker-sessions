@@ -21,4 +21,6 @@
   and `api.frankfurter.dev` (exchange rates) only.
 - Toolchain: Nix flake dev shell (`flake.nix`). Run commands as `nix develop -c npm test` (or `direnv exec . npm test`
   once the user has run `direnv allow`). Add new tools to `flake.nix`, not via global installs.
+- **Version**: every deploy gets a new number (`npm version <x.y.z> --no-git-tag-version`): the middle one for something
+  new, the last one for fixes only. Settings shows it with the commit hash.
 - Verify with `npm test` (Vitest) and `npm run build` (type check + production build).

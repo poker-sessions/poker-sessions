@@ -61,10 +61,13 @@ function StartForm({ st }: { st: AppState }) {
   );
 }
 
+/** What the rebuy form starts from every time it is opened: 100, in the session's currency. */
+const DEFAULT_REBUY = 100_00;
+
 function Running({ s }: { s: Session }) {
   const now = useNow(1000);
   const [mode, setMode] = useState<'idle' | 'rebuy' | 'end'>('idle');
-  const [amount, setAmount] = useState<number | undefined>(s.buyIns[0]?.amount);
+  const [amount, setAmount] = useState<number | undefined>(DEFAULT_REBUY);
   const [cashOut, setCashOut] = useState<number | undefined>();
   const [expenses, setExpenses] = useState<number | undefined>(s.expenses);
   const [notes, setNotes] = useState(s.notes ?? '');
@@ -123,7 +126,7 @@ function Running({ s }: { s: Session }) {
 
       {mode === 'idle' && (
         <>
-          <button class="btn primary big" onClick={() => setMode('rebuy')}>Rebuy</button>
+          <button class="btn primary big" onClick={() => { setAmount(DEFAULT_REBUY); setMode('rebuy'); }}>Rebuy</button>
           <button class="btn big" onClick={() => setMode('end')}>End session</button>
         </>
       )}

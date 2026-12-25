@@ -107,6 +107,7 @@ textarea.input { resize: vertical; }
 .chip.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .add-row { display: flex; flex-direction: column; gap: 6px; }
 .buyin-label { width: 70px; color: var(--muted); font-size: 0.9rem; }
+.buyin-label small { display: block; font-size: 0.78rem; opacity: 0.8; }
 .error { color: var(--danger); font-size: 0.9rem; }
 
 /* Buttons */

@@ -5,7 +5,7 @@ import {
 } from '../model/session';
 import { visibleGames } from '../model/settings';
 import { lastPlayed, playedStakes } from '../model/stakes';
-import { formatDuration, fromInputValue, nowIso, toInputValue, toLocalIso } from '../model/time';
+import { formatDuration, formatTime, fromInputValue, nowIso, toInputValue, toLocalIso } from '../model/time';
 import { deleteSession, saveMessage, saveSession, type AppState } from '../state';
 import { Field, LocationPicker, MoneyInput, StakePicker } from './fields';
 import { coloredMoney, go, profitClass } from './util';
@@ -89,7 +89,11 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
         <div class="stack tight">
           {d.buyIns.map((b, i) => (
             <div class="row-inline">
-              <span class="buyin-label">{i === 0 ? 'Buy-in' : `Rebuy ${i}`}</span>
+              <span class="buyin-label">
+                {i === 0 ? 'Buy-in' : `Rebuy ${i}`}
+                {/* Rebuys without a time of their own (imported, or added afterwards) carry the start time. */}
+                {i > 0 && Date.parse(b.at) !== Date.parse(d.start) && <small>{formatTime(b.at)}</small>}
+              </span>
               <MoneyInput value={b.amount || undefined} onChange={(v) => setBuyIn(i, v)} />
               <button type="button" class="icon-btn" aria-label="Remove" onClick={() => set({ buyIns: d.buyIns.filter((_, j) => j !== i) })}>✕</button>
             </div>

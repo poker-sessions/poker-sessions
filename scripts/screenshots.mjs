@@ -236,9 +236,15 @@ try {
   check((await text('.live-in')).includes('600'), 'live session is in for 600');
   await shot('02-live');
   await click('Rebuy');
+  check((await value('Rebuy amount')) === '100', 'a rebuy starts at 100: ' + (await value('Rebuy amount')));
   await shot('03-rebuy');
+  await fill('Rebuy amount', '300');
   await click('Add rebuy');
   await waitFor(`document.querySelector('.live-in')?.textContent.includes('900')`, 'rebuy added (in for 900)');
+  await click('Rebuy');
+  await sleep(100);
+  check((await value('Rebuy amount')) === '100', 'the next rebuy starts at 100 again');
+  await click('Cancel');
 
   // The start of a running session can be moved: the clock follows, and the session goes on.
   const editLive = async () => {
@@ -248,6 +254,7 @@ try {
   const backLive = () => waitFor(`location.hash === '#/live' && !!document.querySelector('.clock')`, 'back on the live session');
   await editLive();
   await fill('Start', minutesAgo(200));
+  check((await ev(`document.querySelectorAll('.buyin-label small').length`)) === 2, 'both rebuys show their time in the form');
   await shot('03b-edit-live');
   await click('Save');
   await backLive();
