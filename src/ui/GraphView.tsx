@@ -1,6 +1,7 @@
 import { useRef, useState } from 'preact/hooks';
 import { formatMoney } from '../model/money';
 import { stakesLabel } from '../model/session';
+import { formatDay } from '../model/time';
 import type { Combined } from '../stats/combine';
 import { dateTicks, extremes, graphPoints, niceTicks, type XAxis } from '../stats/graph';
 import { Axes, dateLabelsThatFit, scales, useWidth } from './Axes';
@@ -9,7 +10,6 @@ import { coloredMoney, profitClass, roundUnits, sessionCount } from './util';
 
 const AXES: [XAxis, string][] = [['date', 'By date'], ['sessions', 'By sessions'], ['hours', 'By hours']];
 const H = 280;
-const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
 /** Cumulative profit over the whole filtered period. Drag (or use the arrow keys) to read off any session. */
 export function GraphView({ c }: { c: Combined }) {
@@ -57,8 +57,8 @@ export function GraphView({ c }: { c: Combined }) {
         <div class="trend-total">{result(at.total)}</div>
         <div class="row-sub graph-readout" aria-live="polite">
           {index === null
-            ? `${sessionCount(points.length)}, ${day.format(new Date(points[0].session.start))} to ${day.format(new Date(s.start))}`
-            : <>{day.format(new Date(s.start))} · {s.location || 'Unknown'} · {stakesLabel(s)} · {result(at.change)}</>}
+            ? `${sessionCount(points.length)}, ${formatDay(points[0].session.start)} to ${formatDay(s.start)}`
+            : <>{formatDay(s.start)} · {s.location || 'Unknown'} · {stakesLabel(s)} · {result(at.change)}</>}
         </div>
         <svg ref={svg} width="100%" height={H} tabIndex={0} role="img" aria-label="Cumulative profit. Use the left and right arrow keys to read each session."
           onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => setPicked(null)} onPointerCancel={() => setPicked(null)} onKeyDown={keys} onBlur={() => setPicked(null)}>

@@ -1,4 +1,4 @@
-import { formatDate } from '../model/time';
+import { formatDate, toLocalIso } from '../model/time';
 
 export interface ChartPoint {
   t: number; // ms
@@ -22,7 +22,7 @@ export function ProfitChart({ points, dates }: { points: ChartPoint[]; dates: { 
         <path class={ys[ys.length - 1] >= 0 ? 'up' : 'down'} d={d} />
       </svg>
       <figcaption>
-        <span>{formatDate(new Date(dates.from).toISOString())}</span>
+        <span>{formatDate(toLocalIso(new Date(dates.from)))}</span>
         <span>Today</span>
       </figcaption>
     </figure>

@@ -1,5 +1,5 @@
 import { isCurrencyCode } from '../model/settings';
-import { monthsAgo, toLocalIso } from '../model/time';
+import { localDay, monthsAgo } from '../model/time';
 import { getState, saveRates, saveRateTries, setRateError } from '../state';
 import { fetchRates, missingRanges, PIVOT, RateError, sessionDay } from './rates';
 
@@ -12,10 +12,8 @@ export interface RateTries {
   counts: Record<string, number>;
 }
 
-const dayOf = (now: Date) => toLocalIso(now).slice(0, 10);
-
 /** The most any currency was asked for today. Tries saved on an earlier day do not count. */
-export const triesToday = (t: RateTries, now = new Date()) => (t.day === dayOf(now) ? Math.max(0, ...Object.values(t.counts)) : 0);
+export const triesToday = (t: RateTries, now = new Date()) => (t.day === localDay(now) ? Math.max(0, ...Object.values(t.counts)) : 0);
 
 let running: Promise<void> | null = null;
 
@@ -44,10 +42,10 @@ function reason(e: unknown): string {
 
 async function run(now: Date, force: boolean) {
   if (navigator.onLine === false) return; // no request, so not a try
-  const today = dayOf(now);
+  const today = localDay(now);
   const { settings, sessions } = getState();
   const live = sessions.filter((s) => !s.deleted);
-  const first = live.map(sessionDay).reduce((a, b) => (b < a ? b : a), dayOf(monthsAgo(3, now)));
+  const first = live.map(sessionDay).reduce((a, b) => (b < a ? b : a), localDay(monthsAgo(3, now)));
   // Asked from 1 January: the request then tells the rate source the year of the first session, not the day.
   const start = `${first.slice(0, 4)}-01-01`;
 

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { bbPer100, bbPerHour, byLocation, byStakes, calendarMonths, cumulative, currenciesUsed, finished, groupBy, perHour, totals, winRate } from '../src/stats/stats';
-import { stakesLabel } from '../src/model/session';
+import { newestFirst, stakesLabel } from '../src/model/session';
 import { mk } from './helpers';
 
 const a = mk(); // 1/3, 4h, +400
@@ -19,7 +19,7 @@ const deleted = mk({ deleted: true });
 test('finished: currency, not running, not deleted, date range', () => {
   const all = [a, b, usd, running, deleted];
   expect(finished(all, { currency: 'EUR' })).toEqual([a, b]);
-  expect(finished(all, { currency: 'EUR', from: Date.parse('2026-12-03T00:00:00+01:00') })).toEqual([b]);
+  expect(finished(all, { currency: 'EUR', from: '2026-12-03' })).toEqual([b]);
 });
 
 test('totals after expenses, per hour, bb/hr in the biggest blind (the third one when there is one)', () => {
@@ -51,6 +51,17 @@ test('calendarMonths: last month then this month, across a new year', () => {
   const [last, current] = calendarMonths(list, { currency: 'EUR', now: new Date(2027, 0, 5) });
   expect([last.start.getMonth(), last.totals.sessions, last.totals.profit]).toEqual([11, 2, 30000]);
   expect([current.start.getMonth(), current.totals.sessions, current.totals.profit]).toEqual([0, 1, -5000]);
+});
+
+test('the month of a session is the month at its table, and sessions are in the order of the dates shown', () => {
+  // Played in Las Vegas on the evening of 31 December: on this clock (Paris) that moment is already 1 January.
+  const eve = mk({ start: '2026-12-31T21:00:00-08:00', end: undefined, cashOut: 40000 }); // +100
+  const [last, current] = calendarMonths([eve], { now: new Date(2027, 0, 5) });
+  expect([last.totals.sessions, current.totals.sessions]).toEqual([1, 0]);
+  // Entered at home afterwards with the time it had at the table, so with the offset of home: still after the evening before.
+  const afterMidnight = mk({ start: '2027-01-01T01:00:00+01:00', end: undefined, cashOut: 20000 }); // -100
+  expect(cumulative([afterMidnight, eve]).map((p) => p.total)).toEqual([10000, 0]);
+  expect(newestFirst([eve, afterMidnight])).toEqual([afterMidnight, eve]);
 });
 
 test('totals and the running line convert each session at its own rate; big blinds stay the same', () => {

@@ -36,6 +36,15 @@ describe('filter', () => {
     expect(ids({ range: 'custom', to: '2026-09-30' })).toEqual([c.id]);
     expect(ids({ range: 'custom' })).toHaveLength(3);
   });
+  test('a period goes by the day at the table: a late session abroad on 31 December belongs to the old year', () => {
+    // 21:00 in Las Vegas on New Year's Eve is 06:00 on 1 January on the clock these tests run on (Paris).
+    const eve = mk({ start: '2026-12-31T21:00:00-08:00', end: '2027-01-01T02:00:00-08:00' });
+    const on = (now: Date, f: Partial<SessionFilter>) => applyFilter([eve], { ...NO_FILTER, ...f }, now).length;
+    expect(on(new Date(2026, 11, 31, 23), { range: 'year' })).toBe(1);
+    expect(on(new Date(2027, 0, 2), { range: 'year' })).toBe(0);
+    expect(on(new Date(2027, 0, 2), { range: 'custom', from: '2026-12-31', to: '2026-12-31' })).toBe(1);
+    expect(on(new Date(2027, 0, 2), { range: 'custom', from: '2027-01-01' })).toBe(0);
+  });
   test('options are counted, most played first, without deleted or running sessions', () => {
     expect(filterOptions(all, 'locations')).toEqual([{ value: 'North', count: 2 }, { value: 'South', count: 1 }]);
   });

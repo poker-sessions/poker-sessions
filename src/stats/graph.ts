@@ -1,4 +1,5 @@
 import { byStart, durationMinutes, profit, type Session } from '../model/session';
+import { onDeviceClock } from '../model/time';
 import type { RateOf } from './stats';
 
 export type XAxis = 'date' | 'sessions' | 'hours';
@@ -19,7 +20,7 @@ export function graphPoints(sessions: Session[], axis: XAxis, rateOf: RateOf): G
       const change = (profit(session) ?? 0) * rateOf(session);
       total += change;
       minutes += durationMinutes(session);
-      return { x: axis === 'date' ? Date.parse(session.start) : axis === 'sessions' ? i + 1 : minutes / 60, total, change, session };
+      return { x: axis === 'date' ? onDeviceClock(session.start) : axis === 'sessions' ? i + 1 : minutes / 60, total, change, session };
     });
 }
 

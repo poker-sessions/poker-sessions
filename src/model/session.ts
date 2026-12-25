@@ -1,5 +1,5 @@
 import { currencySign } from './money';
-import { minutesBetween, nowIso, toLocalIso } from './time';
+import { minutesBetween, nowIso, toLocalIso, wallClock } from './time';
 
 /** Blind amounts in cents. `third` is the optional third blind (e.g. 1/3/6). */
 export interface Blinds {
@@ -78,8 +78,8 @@ export const blindsLabel = (s: Pick<Session, 'blinds' | 'currency'>) =>
 export const stakesWithCurrency = (s: Pick<Session, 'blinds' | 'currency' | 'game'>) =>
   s.blinds ? currencySign(s.currency) + stakesLabel(s) : `${stakesLabel(s)} (${currencySign(s.currency).trim()})`;
 
-/** Sort order: the session started first comes first. */
-export const byStart = (a: Session, b: Session) => Date.parse(a.start) - Date.parse(b.start);
+/** Sort order: the session started first comes first, by the clock at its table, which is the date the list shows. */
+export const byStart = (a: Session, b: Session) => wallClock(a.start).getTime() - wallClock(b.start).getTime();
 
 export const newestFirst = (sessions: Session[]) => sessions.filter((s) => !s.deleted).sort((a, b) => byStart(b, a));
 

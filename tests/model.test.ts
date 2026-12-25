@@ -4,7 +4,9 @@ import {
   alignBuyIns, durationMinutes, endIfCashedOut, formatStakes, profit, runningProblems, runningSession, stakesLabel, touch, validate,
 } from '../src/model/session';
 import { DEFAULT_SETTINGS, mergeSettings, parseHandsPerHour, withCurrency, withGame, withGameRenamed } from '../src/model/settings';
-import { fromInputValue, formatDuration, monthsAgo, toInputValue, toLocalIso } from '../src/model/time';
+import {
+  formatDate, formatDay, formatTime, fromInputValue, formatDuration, monthKey, monthsAgo, onDeviceClock, toInputValue, toLocalIso, wallDay, yearKey,
+} from '../src/model/time';
 import { parseBackup, serializeBackup } from '../src/model/backup';
 import { mk } from './helpers';
 import { coloredMoney, coloredRate, formatRate } from '../src/ui/util';
@@ -158,10 +160,33 @@ describe('time', () => {
     expect(night('2026-03-28T22:00:00+01:00', '2026-03-29T04:00:00+02:00')).toBe(300); // and 5 in spring
   });
   test('a typed time in the hour that comes twice is the later one, unless that is still to come', () => {
-    expect(fromInputValue('2026-10-25T02:30', new Date('2026-10-25T02:50:00+02:00'))).toBe('2026-10-25T02:30:00+02:00');
-    expect(fromInputValue('2026-10-25T02:30', new Date('2026-10-25T02:50:00+01:00'))).toBe('2026-10-25T02:30:00+01:00');
-    expect(fromInputValue('2026-10-25T01:59', new Date('2026-11-01T12:00:00Z'))).toBe('2026-10-25T01:59:00+02:00');
-    expect(fromInputValue('2026-10-25T03:00', new Date('2026-11-01T12:00:00Z'))).toBe('2026-10-25T03:00:00+01:00');
+    expect(fromInputValue('2026-10-25T02:30', { now: new Date('2026-10-25T02:50:00+02:00') })).toBe('2026-10-25T02:30:00+02:00');
+    expect(fromInputValue('2026-10-25T02:30', { now: new Date('2026-10-25T02:50:00+01:00') })).toBe('2026-10-25T02:30:00+01:00');
+    expect(fromInputValue('2026-10-25T01:59', { now: new Date('2026-11-01T12:00:00Z') })).toBe('2026-10-25T01:59:00+02:00');
+    expect(fromInputValue('2026-10-25T03:00', { now: new Date('2026-11-01T12:00:00Z') })).toBe('2026-10-25T03:00:00+01:00');
+  });
+  // The tests run on a Paris clock. Las Vegas is 9 hours behind: 21:00 on 31 July there is 06:00 on 1 August here.
+  const vegas = '2026-07-31T21:00:00-07:00';
+  test('a session played in another time zone is shown at the clock of its table, not converted to the device', () => {
+    expect(toInputValue(vegas)).toBe('2026-07-31T21:00');
+    expect([wallDay(vegas), monthKey(vegas), yearKey(vegas)]).toEqual(['2026-07-31', '2026-07', '2026']);
+    expect(formatDay(vegas)).toMatch(/31/);
+    expect(formatDate(vegas)).not.toMatch(/Aug|^Sat/); // 31 July was a Friday
+    expect(formatTime(vegas)).toMatch(/^(0?9|21):00/);
+    expect(new Date(onDeviceClock(vegas)).getHours()).toBe(21); // on a chart: where 21:00 on 31 July is on this clock
+    expect(formatTime('2026-12-19T21:30:00Z')).toMatch(/^(0?9|21):30/);
+    // What was written here reads the same as before.
+    expect(toInputValue('2026-12-19T21:30:00+01:00')).toBe('2026-12-19T21:30');
+    expect(onDeviceClock('2026-12-19T21:30:00+01:00')).toBe(Date.parse('2026-12-19T21:30:00+01:00'));
+  });
+  test('a time typed for a session played elsewhere stays on that table\'s clock; one played here follows the clock here', () => {
+    expect(fromInputValue('2026-07-31T21:30', { like: vegas })).toBe('2026-07-31T21:30:00-07:00');
+    expect(fromInputValue('2026-08-01T03:10', { like: vegas })).toBe('2026-08-01T03:10:00-07:00'); // the end, past midnight there
+    expect(fromInputValue('2026-12-19T23:00', { like: '2026-12-19T20:00:00+00:00' })).toBe('2026-12-19T23:00:00+00:00'); // London
+    // Played here: the device knows the offset, also when the time moves across a clock change.
+    expect(fromInputValue('2026-12-19T23:00', { like: '2026-12-19T20:00:00+01:00' })).toBe('2026-12-19T23:00:00+01:00');
+    expect(fromInputValue('2026-07-19T23:00', { like: '2026-12-19T20:00:00+01:00' })).toBe('2026-07-19T23:00:00+02:00');
+    expect(fromInputValue('2026-10-25T04:00', { like: '2026-10-24T22:00:00+02:00' })).toBe('2026-10-25T04:00:00+01:00');
   });
   test('formatDuration', () => {
     expect(formatDuration(245)).toBe('4h 05m');

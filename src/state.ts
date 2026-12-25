@@ -3,7 +3,7 @@ import * as db from './store/db';
 import { plainSigned } from './model/money';
 import { profit, stakesLabel, touch, type Session } from './model/session';
 import { DEFAULT_SETTINGS, type Settings } from './model/settings';
-import { nowIso } from './model/time';
+import { nowIso, wallDay } from './model/time';
 import type { RateCache } from './rates/rates';
 import type { RateTries } from './rates/refresh';
 import { NO_FILTER, type SessionFilter } from './stats/filter';
@@ -200,7 +200,7 @@ export async function applyRemote(changed: Session[], settings?: Settings): Prom
 // ---- Commit message text
 
 /** "2026-12-19 Casino X 1/3 NLHE" */
-export const describeSession = (s: Session) => `${s.start.slice(0, 10)} ${s.location || 'Unknown'} ${stakesLabel(s)}`;
+export const describeSession = (s: Session) => `${wallDay(s.start)} ${s.location || 'Unknown'} ${stakesLabel(s)}`;
 
 /** "Save: 2026-12-19 Casino X 1/3 NLHE +245.00 EUR" */
 export function saveMessage(s: Session): string {

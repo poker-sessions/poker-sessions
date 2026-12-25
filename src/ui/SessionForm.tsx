@@ -54,11 +54,11 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
     <form class="stack" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <Field label="Start">
         <input class="input" type="datetime-local" value={toInputValue(d.start)}
-          onInput={(e) => set({ start: fromInputValue(e.currentTarget.value) ?? d.start })} />
+          onInput={(e) => set({ start: fromInputValue(e.currentTarget.value, { like: d.start }) ?? d.start })} />
       </Field>
       <Field label="End" hint={running ? 'Leave empty while still playing.' : undefined}>
         <input class="input" type="datetime-local" value={toInputValue(d.end)}
-          onInput={(e) => set({ end: fromInputValue(e.currentTarget.value) })} />
+          onInput={(e) => set({ end: fromInputValue(e.currentTarget.value, { like: d.end ?? d.start }) })} />
       </Field>
       <Field label="Breaks (minutes)">
         <input class="input" type="number" inputMode="numeric" min={0} value={d.breakMinutes ?? ''}

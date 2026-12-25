@@ -1,5 +1,5 @@
 import { isFinished } from '../model/session';
-import { monthsAgo } from '../model/time';
+import { localDay, monthsAgo } from '../model/time';
 import { combine } from '../stats/combine';
 import { bbPerHour, calendarMonths, cumulative, finished, perHour, totals } from '../stats/stats';
 import type { AppState } from '../state';
@@ -16,9 +16,9 @@ const monthName = new Intl.DateTimeFormat(undefined, { month: 'long' });
  */
 export function ThreeMonths({ st }: { st: AppState }) {
   const now = new Date();
-  const from = monthsAgo(3, now).getTime();
+  const since = monthsAgo(3, now);
   const to = st.settings.defaultCurrency;
-  const recent = finished(st.sessions, { from });
+  const recent = finished(st.sessions, { from: localDay(since) });
 
   if (!st.sessions.some(isFinished)) return null;
 
@@ -34,7 +34,7 @@ export function ThreeMonths({ st }: { st: AppState }) {
   return (
     <section class="card trend">
       <h2>Last 3 months</h2>
-      {!recent.length && <p class="hint">No finished sessions since {monthsAgo(3, now).toLocaleDateString()}.</p>}
+      {!recent.length && <p class="hint">No finished sessions since {since.toLocaleDateString()}.</p>}
       {list.length > 0 && (
         <>
           <div class="trend-total">
@@ -45,7 +45,7 @@ export function ThreeMonths({ st }: { st: AppState }) {
             {sessionCount(t.sessions)} · {Math.round(t.minutes / 60)} h
             {bbh !== undefined && <> · {formatRate(bbh)} bb/hr</>}
           </div>
-          <ProfitChart points={cumulative(list, rateOf)} dates={{ from, to: now.getTime() }} />
+          <ProfitChart points={cumulative(list, rateOf)} dates={{ from: since.getTime(), to: now.getTime() }} />
           <div class="two trend-months">
             {calendarMonths(list, { now, rateOf }).map(({ start, totals: m }) => (
               <Tile label={monthName.format(start)} value={coloredMoney(shown(m.profit), to)} cls={profitClass(shown(m.profit))} />

@@ -106,7 +106,7 @@ function Running({ s }: { s: Session }) {
 
   async function end() {
     if (cashOut === undefined) return setError('Enter the cash-out amount (0 if you lost it all).');
-    const end = fromInputValue(endedAt) ?? nowIso();
+    const end = fromInputValue(endedAt, { like: s.start }) ?? nowIso();
     const done: Session = { ...s, end, cashOut, expenses: expenses || undefined, notes: notes.trim() || undefined };
     const problem = validate(done)[0];
     if (problem) return setError(problem);

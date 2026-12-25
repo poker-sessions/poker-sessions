@@ -1,4 +1,5 @@
 import { byStart, durationMinutes, isFinished, profit, stakesWithCurrency, type Blinds, type Session } from '../model/session';
+import { localDay, onDeviceClock, wallDay } from '../model/time';
 
 /** The blind that bb/hr is measured in: the biggest one, so the third blind when there is one (10 at 5/5/10). */
 export const rateBlind = (b: Blinds) => Math.max(b.bb, b.third ?? 0);
@@ -15,8 +16,8 @@ export interface Totals {
 
 export interface Filter {
   currency?: string; // all currencies when missing
-  from?: number; // ms, inclusive
-  to?: number; // ms, exclusive
+  from?: string; // day at the table ("2026-12-01"), inclusive
+  to?: string; // day, exclusive
 }
 
 /** What a session's amounts are multiplied by, to add up different currencies. */
@@ -27,8 +28,8 @@ const asIs: RateOf = () => 1;
 export function finished(sessions: Session[], f: Filter): Session[] {
   return sessions.filter((s) => {
     if (!isFinished(s) || (f.currency && s.currency !== f.currency)) return false;
-    const t = Date.parse(s.start);
-    return (f.from === undefined || t >= f.from) && (f.to === undefined || t < f.to);
+    const day = wallDay(s.start);
+    return (f.from === undefined || day >= f.from) && (f.to === undefined || day < f.to);
   });
 }
 
@@ -73,7 +74,7 @@ export function calendarMonths(
   const first = (back: number) => new Date(now.getFullYear(), now.getMonth() - back, 1);
   return [1, 0].map((back) => ({
     start: first(back),
-    totals: totals(finished(sessions, { currency, from: first(back).getTime(), to: first(back - 1).getTime() }), rateOf),
+    totals: totals(finished(sessions, { currency, from: localDay(first(back)), to: localDay(first(back - 1)) }), rateOf),
   }));
 }
 
@@ -124,7 +125,7 @@ export function byLocation(sessions: Session[]): { groups: (Group & { currency: 
 /** Running total after each session, in date order (for the chart). */
 export function cumulative(sessions: Session[], rateOf: RateOf = asIs): { t: number; total: number }[] {
   let total = 0;
-  return [...sessions].sort(byStart).map((s) => ({ t: Date.parse(s.start), total: (total += (profit(s) ?? 0) * rateOf(s)) }));
+  return [...sessions].sort(byStart).map((s) => ({ t: onDeviceClock(s.start), total: (total += (profit(s) ?? 0) * rateOf(s)) }));
 }
 
 /** Currencies with sessions, most used first. */

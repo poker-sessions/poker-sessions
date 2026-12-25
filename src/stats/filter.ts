@@ -1,5 +1,5 @@
 import { blindsLabel, profit, type Session } from '../model/session';
-import { monthsAgo } from '../model/time';
+import { localDay, monthsAgo, wallDay } from '../model/time';
 
 export type Range = 'all' | 'year' | '12m' | '3m' | '30d' | 'custom';
 export const RANGES: [Range, string][] = [['all', 'All'], ['year', 'This year'], ['12m', '12 mo'], ['3m', '3 mo'], ['30d', '30 d'], ['custom', 'Custom']];
@@ -30,17 +30,14 @@ export const VALUE_OF = {
 export type ListField = keyof typeof VALUE_OF;
 const FIELDS = Object.keys(VALUE_OF) as ListField[];
 
-function bounds(f: SessionFilter, now: Date): { from?: number; to?: number } {
-  const midnight = (day: string, plus = 0) => {
-    const [y, m, d] = day.split('-').map(Number);
-    return day ? new Date(y, m - 1, d + plus).getTime() : undefined;
-  };
+/** The first and the last day of the period, both included. Days are compared with the day at each session's table. */
+function bounds(f: SessionFilter, now: Date): { from?: string; to?: string } {
   switch (f.range) {
-    case 'year': return { from: new Date(now.getFullYear(), 0, 1).getTime() };
-    case '12m': return { from: monthsAgo(12, now).getTime() };
-    case '3m': return { from: monthsAgo(3, now).getTime() };
-    case '30d': return { from: now.getTime() - 30 * 86400_000 };
-    case 'custom': return { from: midnight(f.from), to: midnight(f.to, 1) };
+    case 'year': return { from: `${now.getFullYear()}-01-01` };
+    case '12m': return { from: localDay(monthsAgo(12, now)) };
+    case '3m': return { from: localDay(monthsAgo(3, now)) };
+    case '30d': return { from: localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 30)) };
+    case 'custom': return { from: f.from || undefined, to: f.to || undefined };
     default: return {};
   }
 }
@@ -51,8 +48,8 @@ export function applyFilter(sessions: Session[], f: SessionFilter, now = new Dat
   return sessions.filter((s) => {
     const p = profit(s);
     if (s.deleted || p === undefined) return false;
-    const t = Date.parse(s.start);
-    if ((from !== undefined && t < from) || (to !== undefined && t >= to)) return false;
+    const day = wallDay(s.start);
+    if ((from !== undefined && day < from) || (to !== undefined && day > to)) return false;
     if ((f.result === 'won' && p <= 0) || (f.result === 'lost' && p >= 0)) return false;
     return FIELDS.every((k) => !f[k].length || f[k].includes(VALUE_OF[k](s)));
   });

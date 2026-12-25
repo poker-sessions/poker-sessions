@@ -2,6 +2,7 @@
 // only to add up sessions in different currencies. Pure functions plus one fetch; refresh.ts runs it on app open.
 // A request holds a currency code and a date range that starts on 1 January, never sessions or amounts.
 import type { Session } from '../model/session';
+import { wallDay } from '../model/time';
 
 const API = 'https://api.frankfurter.dev/v2/rates';
 /** Rates are stored against this currency; every other pair is worked out through it. */
@@ -15,7 +16,7 @@ export type RateCache = Record<string, Record<string, number>>;
 export const addDays = (day: string, n: number) => new Date(Date.parse(day) + n * 86400_000).toISOString().slice(0, 10);
 
 /** The day a session started, at the table's wall clock. */
-export const sessionDay = (s: Pick<Session, 'start'>) => s.start.slice(0, 10);
+export const sessionDay = (s: Pick<Session, 'start'>) => wallDay(s.start);
 
 function perPivot(cache: RateCache, currency: string, day: string): number | undefined {
   if (currency === PIVOT) return 1;

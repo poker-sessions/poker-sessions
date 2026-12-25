@@ -17,6 +17,9 @@
 - Money is integer cents everywhere. Sessions in one currency are shown in it, exact. A mix is added up in the
   default currency, each session at its own day's rate (`src/stats/combine.ts`). Rates (`src/rates/`) are fetched only when
   the app is opened, after an import, or when the user asks, with a saved limit of tries per day: no timers, no background tasks.
+- Times are shown, sorted and grouped by the clock at the table, never converted to the phone's time zone (the user's
+  decision). Every stored time keeps its UTC offset. Use the helpers in `src/model/time.ts` (`wallClock`, `wallDay`,
+  `formatDate`...), not `new Date(iso)` with the local getters; `Date.parse` only for lengths and comparing with now.
 - No runtime dependencies from CDNs; the CSP in `vite.config.ts` allows network access to `api.github.com` (backup)
   and `api.frankfurter.dev` (exchange rates) only.
 - Toolchain: Nix flake dev shell (`flake.nix`). Run commands as `nix develop -c npm test` (or `direnv exec . npm test`
