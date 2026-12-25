@@ -1,7 +1,7 @@
 // Dedicated importers for the user's two previous apps. Written against real exports (Dec 2026).
 import { amountToInput, parseMoney } from '../model/money';
 import type { BuyIn } from '../model/session';
-import { toLocalIso } from '../model/time';
+import { endAfter, minutesBetween, toLocalIso } from '../model/time';
 import { importedSession, type ImportResult, type Importer } from './importers';
 import { column, lineOf, normalizeGame, parseDateTime, parseStakes, type Table } from './parse';
 
@@ -23,6 +23,12 @@ export function symbolCurrency(text: string): string | null {
 // ---- Poker Manager (Android): sections "=== Games ===", "=== Notes ===", "=== Bankroll ===" ...
 
 const PM_HEADERS = ['Name', 'Buyin', 'Rebuy', 'Cashed Out', 'Profit', 'Start Date', 'End Date', 'Type', 'Blinds'];
+
+/** "1 days 3 hrs 32 min", "26 min 19 sec" → whole minutes. */
+export function pausedMinutes(text: string): number {
+  const n = (unit: string) => Number(new RegExp(`(\\d+)\\s*${unit}`, 'i').exec(text)?.[1] ?? 0);
+  return Math.round(n('day') * 1440 + n('hr') * 60 + n('min') + n('sec') / 60);
+}
 
 export const pokerManager: Importer = {
   id: 'pokermanager',
@@ -52,13 +58,15 @@ export const pokerManager: Importer = {
 
     const mismatches: string[] = [];
     const columnCurrencies = new Set<string>();
-    let fromBlinds = 0, paused = 0;
+    let fromBlinds = 0;
+    const badPauses: number[] = [];
     t.rows.forEach((r, i) => {
       const line = lineOf(t, i);
       if (/tourn/i.test(get(r, 'Type'))) return out.skipped.push({ row: line, reason: 'tournament (cash games only)' });
       const start = parseDateTime(get(r, 'Start Date'), o.dateOrder);
       if (!start) return out.skipped.push({ row: line, reason: 'no start date' });
-      const end = parseDateTime(get(r, 'End Date'), o.dateOrder);
+      const endClock = parseDateTime(get(r, 'End Date'), o.dateOrder);
+      const end = endClock && endAfter(start, endClock, Number(get(r, 'Time Played (hours)')) * 60);
       const cashOut = parseMoney(get(r, 'Cashed Out'));
       if (cashOut === null) return out.skipped.push({ row: line, reason: 'no cash-out' });
       const buyIn = money(get(r, 'Buyin'));
@@ -68,7 +76,10 @@ export const pokerManager: Importer = {
       if (fileProfit !== null && fileProfit !== cashOut - buyIn - rebuy) {
         mismatches.push(`line ${line} (${get(r, 'Start Date').slice(0, 10)} ${get(r, 'Location')}: Profit ${amountToInput(fileProfit)}, cash-out minus buy-in ${amountToInput(cashOut - buyIn - rebuy)})`);
       }
-      if (get(r, 'Time Paused')) paused++;
+      // A pause can be longer than the whole session (never ended in the app): then it says nothing.
+      const pause = pausedMinutes(get(r, 'Time Paused'));
+      const pauseFits = !!end && pause < minutesBetween(start.toISOString(), end);
+      if (pause && !pauseFits) badPauses.push(line);
 
       const blinds = get(r, 'Blinds');
       const colCurrency = get(r, 'Currency').toUpperCase();
@@ -80,6 +91,7 @@ export const pokerManager: Importer = {
       out.sessions.push(importedSession('pokermanager', {
         start: at,
         end: end ? toLocalIso(end) : undefined,
+        breakMinutes: (pauseFits && pause) || undefined,
         location: get(r, 'Location'),
         game: normalizeGame(get(r, 'Name')) || 'NLHE',
         blinds: parseStakes(blinds) ?? undefined,
@@ -97,7 +109,7 @@ export const pokerManager: Importer = {
     if (mismatches.length) {
       out.warnings.push(`${mismatches.length} rows have a Profit that does not equal cash-out minus buy-in; they were imported as cash-out minus buy-in. Check them in Poker Manager: ${mismatches.join('; ')}.`);
     }
-    if (paused) out.warnings.push(`${paused} sessions list paused time; hours count from start to end, as Poker Manager does.`);
+    if (badPauses.length) out.warnings.push(`${badPauses.length} rows have a pause longer than the session, which was ignored: line ${badPauses.join(', ')}.`);
     return out;
   },
 };
@@ -123,7 +135,10 @@ export const pokerBankrollTracker: Importer = {
       if (variant && !/cash/i.test(variant)) return out.skipped.push({ row: line, reason: `${variant.toLowerCase()} (cash games only)` });
       const start = parseDateTime(get(r, 'starttime'), o.dateOrder); // local wall-clock time in the export
       if (!start) return out.skipped.push({ row: line, reason: 'no start time' });
-      const end = parseDateTime(get(r, 'endtime'), o.dateOrder);
+      const breakMinutes = Number(get(r, 'breakminutes')) || 0;
+      const playing = Number(get(r, 'playingminutes')) || 0; // without the break
+      const endClock = parseDateTime(get(r, 'endtime'), o.dateOrder);
+      const end = endClock && endAfter(start, endClock, playing && playing + breakMinutes);
       const cashOut = parseMoney(get(r, 'cashout'));
       if (cashOut === null) return out.skipped.push({ row: line, reason: 'no cash-out' });
 
@@ -154,7 +169,7 @@ export const pokerBankrollTracker: Importer = {
       out.sessions.push(importedSession('pbt', {
         start: at,
         end: end ? toLocalIso(end) : undefined,
-        breakMinutes: Number(get(r, 'breakminutes')) || undefined,
+        breakMinutes: breakMinutes || undefined,
         location: get(r, 'location'),
         game: normalizeGame(`${get(r, 'limit')} ${get(r, 'game')}`.trim()) || 'NLHE',
         blinds: sb !== null && bb ? { sb, bb, ...(third ? { third } : {}) } : undefined,

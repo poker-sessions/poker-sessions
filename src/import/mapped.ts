@@ -182,7 +182,7 @@ export function mappedImporter(m: Mapping, app: SourceApp, label: string, t: Tab
           end = withTime(start, endTimeRaw);
         }
         if (end && end.getTime() <= start.getTime() && end.getTime() > start.getTime() - 86400_000) {
-          end = new Date(end.getTime() + 86400_000); // ended after midnight
+          end = new Date(end.getFullYear(), end.getMonth(), end.getDate() + 1, end.getHours(), end.getMinutes(), end.getSeconds()); // ended after midnight
         }
         if (!end) {
           const minutes = parseDuration(get(r, 'duration'), unit);

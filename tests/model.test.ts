@@ -132,6 +132,17 @@ describe('time', () => {
     expect(fromInputValue('2026-12-19T21:30')).toBe('2026-12-19T21:30:00+01:00');
     expect(fromInputValue('')).toBeUndefined();
   });
+  test('the hour played twice when the clocks go back counts', () => {
+    const night = (start: string, end: string) => durationMinutes(mk({ start, end }));
+    expect(night('2026-10-24T22:00:00+02:00', '2026-10-25T04:00:00+01:00')).toBe(420); // 22:00 to 04:00 is 7 hours
+    expect(night('2026-03-28T22:00:00+01:00', '2026-03-29T04:00:00+02:00')).toBe(300); // and 5 in spring
+  });
+  test('a typed time in the hour that comes twice is the later one, unless that is still to come', () => {
+    expect(fromInputValue('2026-10-25T02:30', new Date('2026-10-25T02:50:00+02:00'))).toBe('2026-10-25T02:30:00+02:00');
+    expect(fromInputValue('2026-10-25T02:30', new Date('2026-10-25T02:50:00+01:00'))).toBe('2026-10-25T02:30:00+01:00');
+    expect(fromInputValue('2026-10-25T01:59', new Date('2026-11-01T12:00:00Z'))).toBe('2026-10-25T01:59:00+02:00');
+    expect(fromInputValue('2026-10-25T03:00', new Date('2026-11-01T12:00:00Z'))).toBe('2026-10-25T03:00:00+01:00');
+  });
   test('formatDuration', () => {
     expect(formatDuration(245)).toBe('4h 05m');
     expect(formatDuration(40)).toBe('40m');

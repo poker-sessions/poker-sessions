@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { pausedMinutes } from '../src/import/apps';
 import { prepare, previewImport, type Prepared } from '../src/import/run';
 import { parseTable, sessionSection } from '../src/import/parse';
-import { formatStakes, profit, totalBuyIn } from '../src/model/session';
+import { durationMinutes, formatStakes, profit, totalBuyIn } from '../src/model/session';
 import { DEFAULT_SETTINGS } from '../src/model/settings';
 
 // Made-up rows in the exact layouts of the two apps' exports (fixtures/*.csv).
@@ -58,12 +59,31 @@ describe('Poker Manager', () => {
     expect(formatStakes(f.blinds)).toBe('1/3');
   });
 
+  test('a pause becomes a break; one longer than the session is ignored and reported', () => {
+    const { pv } = load(pm);
+    expect(pv.fresh[1].breakMinutes).toBe(10); // 10 min 5 sec
+    expect(durationMinutes(pv.fresh[1])).toBe(110);
+    expect(pv.fresh.at(-1)!.breakMinutes).toBeUndefined();
+    expect(pv.result.warnings.join(' ')).toMatch(/1 rows have a pause longer than the session, which was ignored: line 10\./);
+    expect(['1 days 3 hrs 32 min', '26 min 19 sec', '01 min 8 sec', '34 sec', ''].map(pausedMinutes)).toEqual([1652, 26, 1, 1, 0]);
+  });
+
+  test('the night the clocks go back: the length the file states decides which hour the end was in', () => {
+    const night = (end: string, hours: string) => {
+      const head = pm.split('\n').slice(0, 2).join('\n');
+      const { pv } = load(`${head}\nTexas Holdem,GBP,100.00,0.00,150.00,50.00,2026-10-25 01:30,${end},,${hours},Club North,Cashgame,£1/£2,,,No,,0.00\n`);
+      return pv.fresh[0];
+    };
+    expect(night('2026-10-25 02:30', '2.00')).toMatchObject({ start: '2026-10-25T01:30:00+02:00', end: '2026-10-25T02:30:00+01:00' });
+    expect(night('2026-10-25 02:30', '1.00').end).toBe('2026-10-25T02:30:00+02:00');
+    expect(durationMinutes(night('2026-10-25 05:30', '5.00'))).toBe(300);
+  });
+
   test('a Profit that disagrees is reported, and cash-out minus buy-in is used', () => {
     const { pv } = load(pm);
     const last = pv.fresh.at(-1)!;
     expect(profit(last)).toBe(-35000);
     expect(pv.result.warnings.join(' ')).toMatch(/1 rows have a Profit.*line 10 \(2023-06-06 Casino East: Profit 0, cash-out minus buy-in -350\)/);
-    expect(pv.result.warnings.join(' ')).toMatch(/1 sessions list paused time/);
     expect(pv.newGames).toEqual(['6-Omaha']);
   });
 });

@@ -116,6 +116,11 @@
   (`profit` in `model/session.ts`; won or lost, the exports and commit messages too; Stats keeps "Before expenses" and
   "Expenses"), and bb/hr and bb/100 are in the biggest blind, so the third one when there is one (`rateBlind`). The saved
   sessions are unchanged. 187 tests.
+- 2026-12-25, 0.3.1: pauses in a Poker Manager file are breaks now (one longer than its session is ignored and reported);
+  they used to count as time played. The night the clocks change: a typed time in the hour that comes twice is the later
+  one unless that is still to come (`fromInputValue`), imports use the length stated in the file (`endAfter`), and a
+  matched CSV no longer loses an hour past midnight. Live sessions were right already. The sessions imported before
+  were corrected in the data repo. 192 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
@@ -131,8 +136,8 @@
   device. A lost device: delete its token on GitHub.
 - Every item of the security list (README → Security) is done; two-factor on GitHub confirmed by the user.
 - Both imports are checked against the apps' own screens (2026-12-25): sessions and profit match exactly. Poker Manager's
-  screen counts tournaments (its "All" tab), adds up all currencies as one, and takes paused time off the hours; the
-  import does none of these on purpose, so its hours are slightly different.
+  screen counts tournaments (its "All" tab), adds up all currencies as one; the
+  import does neither on purpose.
 
 ## Waiting on the user
 - Nothing.

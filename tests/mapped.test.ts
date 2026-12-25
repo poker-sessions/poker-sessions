@@ -62,6 +62,11 @@ function run(csv: string, mapping?: Mapping, opts: ImportOptions = { dateOrder: 
 }
 
 describe('mapped import', () => {
+  test('past midnight on the night the clocks go back: the end keeps its clock time, an hour more is played', () => {
+    const { res } = run('Date;Start Time;End Time;Location;Stakes;Buy In (€);Cash Out (€)\n24/10/2026;22:00;04:00;Casino A;1/2;300;400\n25/12/2026;22:00;04:00;Casino A;1/2;300;400\n');
+    expect(res.sessions[0]).toMatchObject({ start: '2026-10-24T22:00:00+02:00', end: '2026-10-25T04:00:00+01:00' });
+    expect(res.sessions[1].end).toBe('2026-12-26T04:00:00+01:00');
+  });
   test('European CSV: date + times, past midnight, currency from header, three blinds', () => {
     const { imp, t, res } = run(
       'Date;Start Time;End Time;Location;Game;Stakes;Buy In (€);Cash Out (€);Notes\n' +

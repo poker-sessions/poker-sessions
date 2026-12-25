@@ -23,11 +23,28 @@ export function toInputValue(iso?: string): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-/** <input type="datetime-local"> value → ISO with offset. */
-export function fromInputValue(v: string): string | undefined {
+const HOUR = 3600_000;
+
+/**
+ * <input type="datetime-local"> value → ISO with offset. On the night the clocks go back one hour comes twice, and the
+ * text does not say which is meant: the later one, unless that is still to come.
+ */
+export function fromInputValue(v: string, now = new Date()): string | undefined {
   if (!v) return undefined;
-  const d = new Date(v); // no zone in the string: parsed as local time
-  return isNaN(d.getTime()) ? undefined : toLocalIso(d);
+  const d = new Date(v); // no zone in the string: parsed as local time, the first of the two
+  if (isNaN(d.getTime())) return undefined;
+  const again = new Date(d.getTime() + HOUR);
+  return toLocalIso(toInputValue(toLocalIso(again)) === toInputValue(toLocalIso(d)) && again <= now ? again : d);
+}
+
+/**
+ * The end of a session from another app, which has clock times without an offset. On the night the clocks change these
+ * can be an hour off, so when the file also says how long the session was and that is an hour more or less, the end
+ * moves by that hour.
+ */
+export function endAfter(start: Date, end: Date, minutes: number | undefined): Date {
+  const off = minutes ? minutes - minutesBetween(start.toISOString(), end) : 0;
+  return Math.abs(Math.abs(off) - 60) <= 1.5 ? new Date(end.getTime() + Math.sign(off) * HOUR) : end;
 }
 
 export function minutesBetween(a: string, b: string | Date): number {
