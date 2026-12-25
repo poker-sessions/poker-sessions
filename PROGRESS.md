@@ -130,7 +130,9 @@
 - The phone's token has an expiry: when the badge says "Backup failed", make a new one and connect again. One token per
   device. A lost device: delete its token on GitHub.
 - Every item of the security list (README → Security) is done; two-factor on GitHub confirmed by the user.
+- Both imports are checked against the apps' own screens (2026-12-25): sessions and profit match exactly. Poker Manager's
+  screen counts tournaments (its "All" tab), adds up all currencies as one, and takes paused time off the hours; the
+  import does none of these on purpose, so its hours are slightly different.
 
 ## Waiting on the user
-- The totals Poker Manager shows, to compare with the import. (PBT's are checked, 2026-12-25: sessions, hours and one
-  stake match exactly, and so does its converted total, with the rates in its export and after expenses.)
+- Nothing.
