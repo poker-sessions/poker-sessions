@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { amountToInput, formatMoney, parseMoney, plainSigned } from '../src/model/money';
-import { durationMinutes, formatStakes, profit, netProfit, stakesLabel, validate } from '../src/model/session';
+import {
+  alignBuyIns, durationMinutes, endIfCashedOut, formatStakes, profit, netProfit, runningProblems, stakesLabel, validate,
+} from '../src/model/session';
 import { DEFAULT_SETTINGS, mergeSettings, parseHandsPerHour, withCurrency, withGame } from '../src/model/settings';
 import { fromInputValue, formatDuration, monthsAgo, toInputValue, toLocalIso } from '../src/model/time';
 import { parseBackup, serializeBackup } from '../src/model/backup';
@@ -88,6 +90,36 @@ describe('session', () => {
     expect(validate(mk())).toEqual([]);
     expect(validate(mk({ buyIns: [] }))).toHaveLength(1);
     expect(validate(mk({ end: '2026-12-01T19:00:00+01:00' }))).toHaveLength(1);
+  });
+  test('a moved start takes the first buy-in along, and rebuys that would be before it', () => {
+    const rebuys = [
+      { amount: 30000, at: '2026-12-01T20:00:00+01:00' },
+      { amount: 20000, at: '2026-12-01T20:40:00+01:00' },
+      { amount: 10000, at: '2026-12-01T22:00:00+01:00' },
+    ];
+    const earlier = alignBuyIns(mk({ start: '2026-12-01T19:15:00+01:00', buyIns: rebuys }));
+    expect(earlier.buyIns.map((b) => b.at)).toEqual(['2026-12-01T19:15:00+01:00', rebuys[1].at, rebuys[2].at]);
+    const later = alignBuyIns(mk({ start: '2026-12-01T21:00:00+01:00', buyIns: rebuys }));
+    expect(later.buyIns.map((b) => b.at)).toEqual(['2026-12-01T21:00:00+01:00', '2026-12-01T21:00:00+01:00', rebuys[2].at]);
+    expect(later.buyIns.map((b) => b.amount)).toEqual([30000, 20000, 10000]);
+  });
+  test('editing a running session: a cash-out ends it now, or at the end time entered', () => {
+    const running = mk({ end: undefined, cashOut: undefined });
+    const now = '2026-12-01T23:10:00+01:00';
+    expect(endIfCashedOut(running, now)).toBe(running);
+    const ended = endIfCashedOut({ ...running, cashOut: 50000 }, now);
+    expect(ended.end).toBe(now);
+    expect(durationMinutes(ended)).toBe(190);
+    expect(endIfCashedOut({ ...running, cashOut: 50000, end: '2026-12-01T22:00:00+01:00' }, now).end).toBe('2026-12-01T22:00:00+01:00');
+  });
+  test('editing a running session: no start in the future, no end time without a cash-out', () => {
+    const running = mk({ end: undefined, cashOut: undefined });
+    const now = new Date('2026-12-01T21:00:00+01:00');
+    expect(runningProblems(running, now)).toEqual([]);
+    expect(runningProblems({ ...running, start: '2026-12-01T18:00:00+01:00' }, now)).toEqual([]);
+    expect(runningProblems({ ...running, start: '2026-12-01T21:01:00+01:00' }, now)).toEqual(['The start time is in the future.']);
+    expect(runningProblems({ ...running, end: '2026-12-01T20:30:00+01:00' }, now)).toHaveLength(1);
+    expect(runningProblems({ ...running, end: '2026-12-01T20:30:00+01:00', cashOut: 0 }, now)).toEqual([]);
   });
 });
 

@@ -102,6 +102,10 @@ const route = async (hash) => {
   await ev(`(location.hash = ${JSON.stringify(hash)}, true)`);
   await sleep(250);
 };
+const pad = (n) => String(n).padStart(2, '0');
+/** A time as a datetime-local field takes it. */
+const inputTime = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const minutesAgo = (n) => inputTime(new Date(Date.now() - n * 60_000));
 function check(cond, msg) {
   if (!cond) problems.push('check failed: ' + msg);
 }
@@ -221,6 +225,34 @@ try {
   await shot('03-rebuy');
   await click('Add rebuy');
   await waitFor(`document.querySelector('.live-in')?.textContent.includes('900')`, 'rebuy added (in for 900)');
+
+  // The start of a running session can be moved: the clock follows, and the session goes on.
+  const editLive = async () => {
+    await click('Edit details');
+    await waitFor(`location.hash.startsWith('#/session/') && !!document.querySelector('form')`, 'the live session in the form');
+  };
+  const backLive = () => waitFor(`location.hash === '#/live' && !!document.querySelector('.clock')`, 'back on the live session');
+  await editLive();
+  await fill('Start', minutesAgo(200));
+  await shot('03b-edit-live');
+  await click('Save');
+  await backLive();
+  check(/^3:2[01]:/.test(await text('.clock')), 'the clock follows the moved start');
+  check((await text('.live-in')).includes('900'), 'the buy-ins are kept when the start moves');
+  check((await ev(`document.querySelectorAll('.buyins .row').length`)) === 3, 'buy-in and two rebuys listed');
+  // Not to a time still to come, and no end time without a cash-out.
+  await editLive();
+  await fill('Start', minutesAgo(-120));
+  await click('Save');
+  await waitFor(`document.querySelector('.error')?.textContent.includes('in the future')`, 'a start in the future is refused');
+  await fill('Start', minutesAgo(200));
+  await fill('End', minutesAgo(5));
+  await click('Save');
+  await waitFor(`document.querySelector('.error')?.textContent.includes('cash-out')`, 'an end time without a cash-out is refused');
+  await fill('End', '');
+  await click('Save');
+  await backLive();
+
   await click('End session');
   await fill('Cash-out', '1250');
   await shot('04-end');
@@ -228,6 +260,25 @@ try {
   await click('Save session');
   await waitFor(`location.hash === '#/'`, 'back on the session list');
   check((await text('.list .row .amount')).includes('350'), 'newest session shows 350');
+  check((await text('.list .row .row-sub')).includes('3h 2'), 'its length counts from the moved start');
+
+  // A cash-out entered in the form of a running session ends it now, with its length.
+  await route('#/live');
+  await waitFor(`!!document.querySelector('form')`, 'start form');
+  await click('1/3');
+  await fill('Buy-in', '300');
+  await fill('Started at', minutesAgo(-60));
+  await click('Start session');
+  await waitFor(`document.querySelector('.error')?.textContent.includes('in the future')`, 'starting in the future is refused');
+  await fill('Started at', minutesAgo(75));
+  await click('Start session');
+  await waitFor(`document.querySelector('.clock')?.textContent.startsWith('1:1')`, 'a session started 75 minutes ago');
+  await editLive();
+  await fill('Cash-out', '700');
+  await click('Save');
+  await waitFor(`location.hash === '#/'`, 'the session list after ending in the form');
+  check((await text('.list .row .row-sub')).includes('1h 1'), 'a session ended in the form has its length');
+  check(!(await ev(`!!document.querySelector('.tab-dot')`)), 'no session is running after that');
 
   await route('#/live');
   await waitFor(`!!document.querySelector('form')`, 'start form');

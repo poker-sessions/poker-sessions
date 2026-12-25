@@ -114,3 +114,25 @@ export function validate(s: Session): string[] {
   if (!s.game) errs.push('Pick a game.');
   return errs;
 }
+
+/** The first buy-in is at the start and no rebuy is before it, so a start that is moved takes them along. */
+export function alignBuyIns(s: Session): Session {
+  const t = Date.parse(s.start);
+  return { ...s, buyIns: s.buyIns.map((b, i) => (i === 0 || Date.parse(b.at) < t ? { ...b, at: s.start } : b)) };
+}
+
+/** A cash-out entered for a running session ends it: now, unless an end time was entered too. */
+export function endIfCashedOut(s: Session, now: string = nowIso()): Session {
+  return s.cashOut !== undefined && !s.end ? { ...s, end: now } : s;
+}
+
+/**
+ * Problems with a session that stays running after an edit. A start still to come would leave the clock at zero
+ * and the session impossible to end. An end time without a cash-out would be dropped when the session is ended.
+ */
+export function runningProblems(s: Session, now: Date = new Date()): string[] {
+  const errs: string[] = [];
+  if (Date.parse(s.start) > now.getTime()) errs.push('The start time is in the future.');
+  if (s.end && s.cashOut === undefined) errs.push('Enter the cash-out to end the session, or clear the end time.');
+  return errs;
+}

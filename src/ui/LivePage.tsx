@@ -26,6 +26,7 @@ function StartForm({ st }: { st: AppState }) {
     if (!blinds?.bb) return setError('Enter the blinds (at least the big blind).');
     if (!buyIn) return setError('Enter the buy-in amount.');
     const at = fromInputValue(startedAt) ?? nowIso();
+    if (Date.parse(at) > Date.now()) return setError('The start time is in the future.');
     const s = newSession({ start: at, location: location.trim(), game, blinds, currency, buyIns: [{ amount: buyIn, at }] });
     await saveSession(s, `Start: ${describeSession(s)}`);
     await setLastUsed({ location: s.location, game, blinds, currency, buyIn });

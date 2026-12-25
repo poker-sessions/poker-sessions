@@ -1,7 +1,9 @@
 import { useState } from 'preact/hooks';
-import { durationMinutes, isRunning, newSession, profit, validate, type Session } from '../model/session';
+import {
+  alignBuyIns, durationMinutes, endIfCashedOut, isRunning, newSession, profit, runningProblems, validate, type Session,
+} from '../model/session';
 import { visibleGames } from '../model/settings';
-import { formatDuration, fromInputValue, toInputValue, toLocalIso } from '../model/time';
+import { formatDuration, fromInputValue, nowIso, toInputValue, toLocalIso } from '../model/time';
 import { deleteSession, saveMessage, saveSession, type AppState } from '../state';
 import { BlindsInput, CurrencyPicker, Field, GamePicker, LocationInput, MoneyInput } from './fields';
 import { coloredMoney, go, profitClass, recentBlinds, recentLocations } from './util';
@@ -36,16 +38,19 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
   async function save() {
     // Drop empty rebuy rows (an empty first row is reported by validate).
     const buyIns = d!.buyIns.filter((b, i) => i === 0 || b.amount > 0);
-    const errs = validate({ ...d!, buyIns });
+    let next = alignBuyIns({ ...d!, buyIns });
+    if (running) next = endIfCashedOut(next);
+    const errs = validate(next);
+    if (running) errs.push(...runningProblems(next));
     if (buyIns.length && !buyIns[0].amount) errs.push('Enter the buy-in amount.');
-    if (!running && d!.cashOut === undefined) errs.push('Enter the cash-out.');
-    if (!running && !d!.end) errs.push('Enter the end time.');
-    if (!d!.blinds?.bb) errs.push('Enter the blinds (at least the big blind).');
+    if (!running && next.cashOut === undefined) errs.push('Enter the cash-out.');
+    if (!running && !next.end) errs.push('Enter the end time.');
+    if (!next.blinds?.bb) errs.push('Enter the blinds (at least the big blind).');
     setErrors(errs);
     if (errs.length) return;
-    const clean: Session = { ...d!, buyIns, location: d!.location.trim(), notes: d!.notes?.trim() || undefined, expenses: d!.expenses || undefined };
+    const clean: Session = { ...next, location: next.location.trim(), notes: next.notes?.trim() || undefined, expenses: next.expenses || undefined };
     await saveSession(clean, saveMessage(clean));
-    go(running ? 'live' : '');
+    go(isRunning(clean) ? 'live' : '');
   }
 
   async function remove() {
@@ -64,7 +69,7 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
         <input class="input" type="datetime-local" value={toInputValue(d.start)}
           onInput={(e) => set({ start: fromInputValue(e.currentTarget.value) ?? d.start })} />
       </Field>
-      <Field label="End">
+      <Field label="End" hint={running ? 'Leave empty while still playing.' : undefined}>
         <input class="input" type="datetime-local" value={toInputValue(d.end)}
           onInput={(e) => set({ end: fromInputValue(e.currentTarget.value) })} />
       </Field>
@@ -86,13 +91,13 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
               <button type="button" class="icon-btn" aria-label="Remove" onClick={() => set({ buyIns: d.buyIns.filter((_, j) => j !== i) })}>✕</button>
             </div>
           ))}
-          <button type="button" class="btn small" onClick={() => set({ buyIns: [...d.buyIns, { amount: 0, at: d.start }] })}>
+          <button type="button" class="btn small" onClick={() => set({ buyIns: [...d.buyIns, { amount: 0, at: running ? nowIso() : d.start }] })}>
             {d.buyIns.length ? '+ Add rebuy' : '+ Add buy-in'}
           </button>
         </div>
       </Field>
 
-      <Field label="Cash-out" hint={running ? 'Leave empty while still playing.' : undefined}>
+      <Field label="Cash-out" hint={running ? 'Leave empty while still playing. An amount ends the session: now, or at the end time above.' : undefined}>
         <MoneyInput value={d.cashOut} onChange={(cashOut) => set({ cashOut })} />
       </Field>
       <Field label="Tips and expenses"><MoneyInput value={d.expenses} onChange={(expenses) => set({ expenses })} placeholder="0" /></Field>

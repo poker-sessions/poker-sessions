@@ -81,6 +81,11 @@
 - 2026-12-24: each filter offers only what the other filters leave (`filterOptions`, `resultOptions` in `stats/filter.ts`); a
   field's own choices do not narrow it, and a chosen value stays on offer. The overview's By stakes list is per currency,
   not converted, like the By stakes tab (`byStakes`). 174 tests.
+- 2026-12-25, live session checked in the browser (start, rebuys, reload, moving the start while running, ending): all
+  worked. Fixed in the form of a running session ("Edit details"): a cash-out without an end time saved a finished
+  session of 0 minutes, now it ends the session at that moment (`endIfCashedOut`); a start in the future and an end time
+  without a cash-out are refused (`runningProblems`; the start form refuses a future start too); the first buy-in moves
+  with the start (`alignBuyIns`); a rebuy added there is timed now. `screenshots.mjs` covers these. 177 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
