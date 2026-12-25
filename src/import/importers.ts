@@ -2,8 +2,8 @@
 // Poker Manager and Poker Bankroll Tracker are in apps.ts; the list the app checks is in registry.ts.
 import { CSV_FIELDS, csvPlain } from '../export';
 import { parseMoney } from '../model/money';
-import { totalBuyIn, type Session, type SourceApp } from '../model/session';
-import { toLocalIso } from '../model/time';
+import { newId, totalBuyIn, type Session, type SourceApp } from '../model/session';
+import { nowIso, toLocalIso } from '../model/time';
 import { column, lineOf, normalizeGame, parseDateTime, parseStakes, type DateOrder, type Table } from './parse';
 
 export interface ImportOptions {
@@ -42,23 +42,31 @@ export function importKey(app: SourceApp, s: Pick<Session, 'start' | 'location' 
   return fnv1a(raw, 0x811c9dc5) + fnv1a(raw, 0x2b8f3a1d);
 }
 
-/** Drops sessions already on the device (deleted ones included, so a deleted session stays deleted) and repeats in the file. */
+/**
+ * Drops sessions already on the device (deleted ones included, so a deleted session stays deleted) and repeats in the
+ * file. Already there: the same dedupe key, or the same id (this app's own CSV carries the ids).
+ */
 export function splitNew(incoming: Session[], existing: Session[]): { fresh: Session[]; duplicates: number } {
-  const seen = new Set(existing.map((s) => s.source.key).filter(Boolean));
+  const keys = new Set(existing.map((s) => s.source.key).filter(Boolean));
+  const ids = new Set(existing.map((s) => s.id));
   const fresh: Session[] = [];
   for (const s of incoming) {
-    if (s.source.key && seen.has(s.source.key)) continue;
-    if (s.source.key) seen.add(s.source.key);
+    if (ids.has(s.id) || (s.source.key && keys.has(s.source.key))) continue;
+    ids.add(s.id);
+    if (s.source.key) keys.add(s.source.key);
     fresh.push(s);
   }
   return { fresh, duplicates: incoming.length - fresh.length };
 }
 
-/** A new imported session with its dedupe key. */
-export function importedSession(app: SourceApp, fields: Omit<Session, 'id' | 'source' | 'createdAt' | 'updatedAt'>): Session {
-  const now = toLocalIso(new Date());
-  return { id: crypto.randomUUID(), ...fields, source: { app, key: importKey(app, fields) }, createdAt: now, updatedAt: now };
+/** A new imported session with its dedupe key. `id` only where the file carries the app's own ids. */
+export function importedSession(app: SourceApp, fields: Omit<Session, 'id' | 'source' | 'createdAt' | 'updatedAt'>, id = newId()): Session {
+  const now = nowIso();
+  return { id, ...fields, source: { app, key: importKey(app, fields) }, createdAt: now, updatedAt: now };
 }
+
+/** An id as the app makes them, or close to it: it becomes part of the session's address ("#/session/<id>"). */
+const OWN_ID = /^[\w-]{1,64}$/;
 
 // ---- This app's own CSV export (round trip; also a template for the other importers)
 
@@ -83,6 +91,8 @@ export const ownCsv: Importer = {
       if (!buyIns.length) return out.skipped.push({ row: line, reason: 'no buy-in' });
       const at = toLocalIso(start);
       const sb = parseMoney(get(r, 'sb')), bb = parseMoney(get(r, 'bb')), third = parseMoney(get(r, 'third_blind'));
+      // The session keeps the id it was exported with, so a file read back where it came from adds nothing.
+      const id = get(r, 'id');
       out.sessions.push(importedSession('csv', {
         start: at,
         end: end ? toLocalIso(end) : undefined,
@@ -95,7 +105,7 @@ export const ownCsv: Importer = {
         expenses: parseMoney(get(r, 'expenses')) || undefined,
         currency: get(r, 'currency').toUpperCase() || o.currency,
         notes: get(r, 'notes') || undefined,
-      }));
+      }, OWN_ID.test(id) ? id : undefined));
     });
     return out;
   },

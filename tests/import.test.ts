@@ -112,6 +112,26 @@ describe('pipeline', () => {
     expect(again).toMatchObject({ fresh: [], duplicates: 2 });
   });
 
+  test('own CSV read back where it was exported adds nothing: the sessions keep their ids', () => {
+    const p = prepare(sessionsCsv(sessions));
+    if (p.kind !== 'table') throw new Error(p.kind);
+    const o = { dateOrder: 'ymd', currency: 'EUR' } as const;
+    expect(previewImport(p, o, sessions, DEFAULT_SETTINGS)).toMatchObject({ fresh: [], duplicates: 2 });
+    expect(previewImport(p, o, [], DEFAULT_SETTINGS).fresh.map((s) => s.id)).toEqual([sessions[0].id, sessions[1].id]);
+    // Also after the location was renamed on the device, and when the session was deleted there.
+    const changed = [{ ...sessions[0], location: 'Renamed' }, { ...sessions[1], deleted: true }];
+    expect(previewImport(p, o, changed, DEFAULT_SETTINGS).fresh).toEqual([]);
+  });
+
+  test('an id that is missing or not one of the app\'s gets a new one', () => {
+    const csv = sessionsCsv([mk({ id: '' }), mk({ id: 'a/b', start: '2026-12-05T20:00:00+01:00' }), mk({ id: 'x'.repeat(65), start: '2026-12-06T20:00:00+01:00' })]);
+    const p = prepare(csv);
+    if (p.kind !== 'table') throw new Error(p.kind);
+    const ids = previewImport(p, { dateOrder: 'ymd', currency: 'EUR' }, [], DEFAULT_SETTINGS).fresh.map((s) => s.id);
+    expect(ids).toHaveLength(3);
+    for (const id of ids) expect(id).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
   test('text a spreadsheet would run as a formula is exported with an apostrophe, and read back without it', () => {
     const tricky = mk({ location: '=HYPERLINK("http://x","club")', game: '@home', notes: '-EV spot, +1 rebuy', cashOut: 0 });
     const csv = sessionsCsv([tricky]);
