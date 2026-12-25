@@ -168,7 +168,12 @@ export function LocationPicker({ value, onChange, locations }: { value: string; 
     return (
       <div class="row-inline">
         <input class="input" autoFocus={locations.length > 0} placeholder="Name of the new location" aria-label="New location" value={value}
-          autoCapitalize="words" onInput={(e) => onChange(e.currentTarget.value)} />
+          autoCapitalize="words" onInput={(e) => onChange(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault(); // done typing: closes the keyboard, and does not start or save the session
+            e.currentTarget.blur();
+          }} />
         {locations.length > 0 && <button type="button" class="btn small" onClick={() => { onChange(before); setAdding(false); }}>Cancel</button>}
       </div>
     );
