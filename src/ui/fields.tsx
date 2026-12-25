@@ -1,10 +1,11 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { amountToInput, parseMoney } from '../model/money';
-import { formatStakes, sameBlinds, type Blinds } from '../model/session';
+import type { Blinds } from '../model/session';
 import {
   isCurrencyCode, knownCurrencyCodes, visibleCurrencies, visibleGames, withCurrency, withGame, type Settings,
 } from '../model/settings';
+import { stakeKey, stakeLabel, type Stake, type StakeDraft } from '../model/stakes';
 import { updateSettings } from '../state';
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ComponentChildren }) {
@@ -42,46 +43,18 @@ export function MoneyInput(props: { value?: number; onChange: (cents?: number) =
   );
 }
 
-/** SB / BB / optional third blind, plus one-tap chips for recent levels. */
-export function BlindsInput({ value, onChange, suggestions }: { value?: Blinds; onChange: (b?: Blinds) => void; suggestions: Blinds[] }) {
+/** SB / BB / optional third blind. */
+function BlindsInput({ value, onChange }: { value?: Blinds; onChange: (b?: Blinds) => void }) {
   const upd = (patch: Partial<Blinds>) => {
     const next: Blinds = { sb: value?.sb ?? 0, bb: value?.bb ?? 0, ...(value?.third ? { third: value.third } : {}), ...patch };
     if (!next.third) delete next.third;
     onChange(next.sb || next.bb || next.third ? next : undefined);
   };
   return (
-    <div>
-      <div class="blinds">
-        <label><span>SB</span><MoneyInput value={value?.sb || undefined} onChange={(v) => upd({ sb: v ?? 0 })} /></label>
-        <label><span>BB</span><MoneyInput value={value?.bb || undefined} onChange={(v) => upd({ bb: v ?? 0 })} /></label>
-        <label><span>3rd</span><MoneyInput value={value?.third || undefined} placeholder="none" onChange={(v) => upd({ third: v || undefined })} /></label>
-      </div>
-      {suggestions.length > 0 && (
-        <div class="chips">
-          {suggestions.map((b) => (
-            <button type="button" class={'chip' + (sameBlinds(b, value) ? ' on' : '')} onClick={() => onChange(b)}>
-              {formatStakes(b)}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function LocationInput({ value, onChange, suggestions }: { value: string; onChange: (v: string) => void; suggestions: string[] }) {
-  return (
-    <div>
-      <input class="input" list="locations" placeholder="Casino or card room" value={value} autoCapitalize="words"
-        onInput={(e) => onChange(e.currentTarget.value)} />
-      <datalist id="locations">{suggestions.map((l) => <option value={l} />)}</datalist>
-      {suggestions.length > 0 && (
-        <div class="chips">
-          {suggestions.slice(0, 4).map((l) => (
-            <button type="button" class={'chip' + (l === value ? ' on' : '')} onClick={() => onChange(l)}>{l}</button>
-          ))}
-        </div>
-      )}
+    <div class="blinds">
+      <label><span>SB</span><MoneyInput value={value?.sb || undefined} onChange={(v) => upd({ sb: v ?? 0 })} /></label>
+      <label><span>BB</span><MoneyInput value={value?.bb || undefined} onChange={(v) => upd({ bb: v ?? 0 })} /></label>
+      <label><span>3rd</span><MoneyInput value={value?.third || undefined} placeholder="none" onChange={(v) => upd({ third: v || undefined })} /></label>
     </div>
   );
 }
@@ -168,6 +141,75 @@ export function CurrencyPicker({ value, onChange, settings }: { value: string; o
     }}>
       {opts.map((c) => <option value={c}>{c}</option>)}
       <option value={ADD}>+ Add currency…</option>
+    </select>
+  );
+}
+
+/**
+ * One drop-down with every location played, the last one first. A new one is typed only after "+ New location…", and
+ * exists once a session is saved with it.
+ */
+export function LocationPicker({ value, onChange, locations }: { value: string; onChange: (v: string) => void; locations: string[] }) {
+  const [adding, setAdding] = useState(!locations.length);
+  const [before, setBefore] = useState(value);
+  if (adding) {
+    return (
+      <div class="row-inline">
+        <input class="input" autoFocus={locations.length > 0} placeholder="Name of the new location" aria-label="New location" value={value}
+          autoCapitalize="words" onInput={(e) => onChange(e.currentTarget.value)} />
+        {locations.length > 0 && <button type="button" class="btn small" onClick={() => { onChange(before); setAdding(false); }}>Cancel</button>}
+      </div>
+    );
+  }
+  const opts = !value || locations.includes(value) ? locations : [value, ...locations];
+  return (
+    <select class="input" value={value} onChange={(e) => {
+      const v = e.currentTarget.value;
+      if (v !== ADD) return onChange(v);
+      setBefore(value);
+      setAdding(true);
+      onChange('');
+    }}>
+      {!value && <option value="">Choose a location</option>}
+      {opts.map((l) => <option value={l}>{l}</option>)}
+      <option value={ADD}>+ New location…</option>
+    </select>
+  );
+}
+
+/** One drop-down for game, blinds and currency together ("€2/2 NLHE"). "+ New stake…" opens the separate fields. */
+export function StakePicker(props: { value: StakeDraft; onChange: (s: StakeDraft) => void; stakes: Stake[]; settings: Settings }) {
+  const { value, onChange, stakes, settings } = props;
+  const [adding, setAdding] = useState(!stakes.length);
+  const [before, setBefore] = useState(value);
+  if (adding) {
+    return (
+      <div class="new-stake stack tight">
+        <BlindsInput value={value.blinds} onChange={(blinds) => onChange({ ...value, blinds })} />
+        <div class="pair">
+          <GamePicker value={value.game} onChange={(game) => onChange({ ...value, game })} settings={settings} />
+          <CurrencyPicker value={value.currency} onChange={(currency) => onChange({ ...value, currency })} settings={settings} />
+        </div>
+        {stakes.length > 0 && <button type="button" class="btn small" onClick={() => { onChange(before); setAdding(false); }}>Cancel new stake</button>}
+      </div>
+    );
+  }
+  const current = value.blinds && { ...value, blinds: value.blinds };
+  const key = current ? stakeKey(current) : '';
+  const opts = !current || stakes.some((s) => stakeKey(s) === key) ? stakes : [current, ...stakes];
+  return (
+    <select class="input" value={key} onChange={(e) => {
+      const v = e.currentTarget.value;
+      const picked = opts.find((s) => stakeKey(s) === v);
+      if (picked) return onChange(picked);
+      if (v !== ADD) return;
+      setBefore(value);
+      setAdding(true);
+      onChange({ ...value, blinds: undefined });
+    }}>
+      {!current && <option value="">Choose the stakes</option>}
+      {opts.map((s) => <option value={stakeKey(s)}>{stakeLabel(s)}</option>)}
+      <option value={ADD}>+ New stake…</option>
     </select>
   );
 }

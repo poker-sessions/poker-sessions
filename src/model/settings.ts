@@ -1,4 +1,3 @@
-import type { Blinds } from './session';
 import { nowIso } from './time';
 
 /** Synced with the backup (everything except the GitHub token, which stays on the device). */
@@ -21,15 +20,6 @@ export const DEFAULT_SETTINGS: Settings = {
   handsPerHour: 25, // what Poker Bankroll Tracker uses
   updatedAt: '1970-01-01T00:00:00Z',
 };
-
-/** Pre-fills the next live session. Device only. */
-export interface LastUsed {
-  location: string;
-  game: string;
-  blinds?: Blinds;
-  currency: string;
-  buyIn?: number;
-}
 
 const has = (list: string[], v: string) => list.some((x) => x.toLowerCase() === v.toLowerCase());
 

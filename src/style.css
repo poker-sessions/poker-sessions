@@ -73,6 +73,10 @@ label.btn { position: relative; }
 .stack.tight { gap: 8px; }
 .row-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .row-inline > .input { flex: 1; min-width: 0; }
+/* Two fields side by side; the fields of a new stake take the whole width */
+.pair { display: flex; flex-wrap: wrap; gap: 12px; }
+.pair > * { flex: 1 1 130px; min-width: 0; }
+.pair > .field:has(.new-stake) { flex-basis: 100%; }
 .grow { flex: 1; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .blinds > *, .tiles > *, .actions > * { min-width: 0; }

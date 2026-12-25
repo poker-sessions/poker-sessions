@@ -82,8 +82,8 @@ export const blindsLabel = (s: Pick<Session, 'blinds' | 'currency'>) =>
 export const stakesWithCurrency = (s: Pick<Session, 'blinds' | 'currency' | 'game'>) =>
   s.blinds ? currencySign(s.currency) + stakesLabel(s) : `${stakesLabel(s)} (${currencySign(s.currency).trim()})`;
 
-export const sameBlinds = (a?: Blinds, b?: Blinds) =>
-  !!a && !!b && a.sb === b.sb && a.bb === b.bb && (a.third ?? 0) === (b.third ?? 0);
+export const newestFirst = (sessions: Session[]) =>
+  sessions.filter((s) => !s.deleted).sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
 
 export function newId(): string {
   return crypto.randomUUID();

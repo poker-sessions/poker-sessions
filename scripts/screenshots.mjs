@@ -97,6 +97,20 @@ const fill = (label, value) =>
     el.dispatchEvent(new Event('input', { bubbles: true }));
     return true;
   })()`);
+/** The options of a field's drop-down, and picking one by its text. */
+const select = (label) => `[...document.querySelectorAll('.field')].find((x) => x.querySelector('.label')?.textContent === ${JSON.stringify(label)})?.querySelector('select')`;
+const options = async (label) => JSON.parse(await ev(`JSON.stringify([...${select(label)}.options].map((o) => o.textContent))`));
+const chosen = (label) => ev(`${select(label)}?.selectedOptions[0]?.textContent ?? ''`);
+const choose = (label, option) =>
+  ev(`(() => {
+    const el = ${select(label)};
+    const o = [...el.options].find((x) => x.textContent === ${JSON.stringify(option)});
+    if (!o) throw new Error('no option: ' + ${JSON.stringify(option)});
+    el.value = o.value;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
+const value = (label) => ev(`[...document.querySelectorAll('.field')].find((x) => x.querySelector('.label')?.textContent === ${JSON.stringify(label)})?.querySelector('input')?.value ?? ''`);
 const text = (sel) => ev(`document.querySelector(${JSON.stringify(sel)})?.textContent ?? ''`);
 const route = async (hash) => {
   await ev(`(location.hash = ${JSON.stringify(hash)}, true)`);
@@ -265,15 +279,53 @@ try {
   // A cash-out entered in the form of a running session ends it now, with its length.
   await route('#/live');
   await waitFor(`!!document.querySelector('form')`, 'start form');
-  await click('1/3');
-  await fill('Buy-in', '300');
+  // Filled in from the session just played.
+  check((await chosen('Location')) === 'Casino Barrière', 'the start form has the last location');
+  check((await chosen('Stakes')) === '€1/3 NLHE', 'the start form has the last stake: ' + (await chosen('Stakes')));
+  check((await value('Buy-in')) === '300', 'the start form has the last buy-in');
+  const places = await options('Location');
+  check(places.length === 4 && places.at(-1) === '+ New location…', 'every location, then the new one: ' + places.join(', '));
+  const stakes = await options('Stakes');
+  check(stakes.includes('£1/3 NLHE') && stakes.at(-1) === '+ New stake…', 'stakes per currency and game: ' + stakes.join(', '));
+  check(await fits(), 'start form fits the screen width');
+  await shot('05-start');
+  await choose('Stakes', '€2/5 NLHE');
+  await waitFor(`${select('Stakes')}.selectedOptions[0].textContent === '€2/5 NLHE'`, 'the other stake');
+  await sleep(100);
+  check((await value('Buy-in')) === '500', 'another stake brings its own last buy-in: ' + (await value('Buy-in')));
+  await choose('Stakes', '+ New stake…');
+  await choose('Location', '+ New location…');
+  await waitFor(`!!document.querySelector('.new-stake') && !!document.querySelector('[aria-label="New location"]')`, 'the fields for a new stake and location');
+  check((await value('Buy-in')) === '', 'a new stake starts without a buy-in');
+  check(await fits(), 'new stake and location fit the screen width');
+  await shot('05b-start-new');
+  await click('Cancel');
+  await click('Cancel new stake');
+  await sleep(100);
+  check((await chosen('Stakes')) === '€2/5 NLHE' && (await value('Buy-in')) === '500', 'Cancel brings the stake and its buy-in back');
+  check((await chosen('Location')) === 'Casino Barrière', 'Cancel brings the location back');
+  // A location that exists under other capitals is not added twice; a new stake is on offer the next time.
+  await choose('Location', '+ New location…');
+  await waitFor(`!!document.querySelector('[aria-label="New location"]')`, 'new location field');
+  await fill('Location', 'club 52');
+  await choose('Stakes', '+ New stake…');
+  await waitFor(`!!document.querySelector('.new-stake')`, 'new stake fields');
+  await fill('Buy-in', '1000');
+  for (const [i, v] of [[0, '5'], [1, '10']])
+    await ev(`(() => { const el = document.querySelectorAll('.new-stake .blinds input')[${i}]; el.value = '${v}'; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await sleep(100);
+  check((await value('Buy-in')) === '1000', 'typing the blinds keeps the buy-in');
+  await click('Started earlier?');
+  await waitFor(`!!document.querySelector('input[type="datetime-local"]')`, 'the start time field');
   await fill('Started at', minutesAgo(-60));
   await click('Start session');
   await waitFor(`document.querySelector('.error')?.textContent.includes('in the future')`, 'starting in the future is refused');
   await fill('Started at', minutesAgo(75));
   await click('Start session');
   await waitFor(`document.querySelector('.clock')?.textContent.startsWith('1:1')`, 'a session started 75 minutes ago');
+  check((await text('.live-where')).includes('Club 52 · 5/10 NLHE'), 'the new stake at the known location: ' + (await text('.live-where')));
   await editLive();
+  check((await chosen('Stakes')) === '€5/10 NLHE' && (await chosen('Location')) === 'Club 52', 'the edit form has both in its drop-downs');
   await fill('Cash-out', '700');
   await click('Save');
   await waitFor(`location.hash === '#/'`, 'the session list after ending in the form');
@@ -282,7 +334,7 @@ try {
 
   await route('#/live');
   await waitFor(`!!document.querySelector('form')`, 'start form');
-  await shot('05-start');
+  check((await chosen('Stakes')) === '€5/10 NLHE' && (await value('Buy-in')) === '1000', 'the next session starts from the new stake');
   await route('#/stats');
   await waitFor(`!!document.querySelector('.tiles')`, 'stats tiles');
   await shot('06-stats');

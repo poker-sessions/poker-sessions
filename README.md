@@ -3,7 +3,8 @@
 A web app for tracking live cash-game sessions on an iPhone, with no App Store. It's added to the Home Screen,
 works offline and keeps its data on the phone. Every save is also committed to a **private** GitHub repo as a backup.
 
-- Live sessions: start with a buy-in, rebuy any time, end with the cash-out.
+- Live sessions: start with a buy-in, rebuy any time, end with the cash-out. The start screen is filled in from the last
+  session: location, stakes (game, blinds and currency in one drop-down, "€2/2 NLHE") and the last buy-in at that stake.
 - Stakes as small blind / big blind / optional third blind (`1/3`, `1/3/6`). Games: NLHE, PLO, plus your own.
 - Currencies: EUR (default), USD, GBP, plus any others you add. A mix of currencies is added up in your default one.
 - Last 3 months at a glance on the first screen: profit, hourly, a line by date, and last and this calendar month.

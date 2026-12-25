@@ -99,6 +99,11 @@
 - 2026-12-25: the tab bar change is confirmed on the phone. The app now looks for a new version whenever it comes back
   to the front (`onRegisteredSW` in `main.tsx`): iOS brings a Home Screen app back without loading the page again, so
   "A new version is ready" showed only after the app was swiped away. Tested with two local builds and a preview server.
+- 2026-12-25, start screen rebuilt as the user asked: filled in from the last session; one drop-down for the stakes (game,
+  blinds and currency together, `model/stakes.ts`), one with every location; "+ New stake…" and "+ New location…" are
+  their last items, no free text otherwise. Choosing a stake fills in its last buy-in. "Started at" is behind "Started
+  earlier?". The add/edit form uses the same drop-downs. Sessions are stored as before (game, blinds and currency were
+  already on each one), so the backup format is unchanged. `lastUsed` is gone: the sessions themselves say it. 182 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

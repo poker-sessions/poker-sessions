@@ -1,27 +1,29 @@
 import { useState } from 'preact/hooks';
+import { existingName, playedLocations } from '../model/locations';
 import {
   alignBuyIns, durationMinutes, endIfCashedOut, isRunning, newSession, profit, runningProblems, validate, type Session,
 } from '../model/session';
 import { visibleGames } from '../model/settings';
+import { lastPlayed, playedStakes } from '../model/stakes';
 import { formatDuration, fromInputValue, nowIso, toInputValue, toLocalIso } from '../model/time';
 import { deleteSession, saveMessage, saveSession, type AppState } from '../state';
-import { BlindsInput, CurrencyPicker, Field, GamePicker, LocationInput, MoneyInput } from './fields';
-import { coloredMoney, go, profitClass, recentBlinds, recentLocations } from './util';
+import { Field, LocationPicker, MoneyInput, StakePicker } from './fields';
+import { coloredMoney, go, profitClass } from './util';
 
-/** A past session, defaulting to the last-used location and stakes, ending now after 4 hours. */
+/** A past session, defaulting to the location, stakes and buy-in played last, ending now after 4 hours. */
 function blank(st: AppState): Session {
   const end = new Date();
   end.setMinutes(Math.floor(end.getMinutes() / 15) * 15, 0, 0);
   const start = toLocalIso(new Date(end.getTime() - 4 * 3600_000));
-  const lu = st.lastUsed;
+  const last = lastPlayed(st.sessions);
   return newSession({
     start,
     end: toLocalIso(end),
-    location: lu?.location ?? '',
-    game: lu?.game ?? visibleGames(st.settings)[0] ?? 'NLHE',
-    blinds: lu?.blinds,
-    currency: lu?.currency ?? st.settings.defaultCurrency,
-    buyIns: lu?.buyIn ? [{ amount: lu.buyIn, at: start }] : [],
+    location: last.location,
+    game: last.stake?.game ?? visibleGames(st.settings)[0] ?? 'NLHE',
+    blinds: last.stake?.blinds,
+    currency: last.stake?.currency ?? st.settings.defaultCurrency,
+    buyIns: last.buyIn ? [{ amount: last.buyIn, at: start }] : [],
   });
 }
 
@@ -32,6 +34,7 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
   if (!d) return <p class="empty">Session not found. <a href="#/">Back to sessions</a></p>;
 
   const set = (patch: Partial<Session>) => setD({ ...d, ...patch });
+  const locations = playedLocations(st.sessions);
   const running = !!existing && isRunning(existing);
   const p = profit(d);
 
@@ -48,7 +51,7 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
     if (!next.blinds?.bb) errs.push('Enter the blinds (at least the big blind).');
     setErrors(errs);
     if (errs.length) return;
-    const clean: Session = { ...next, location: next.location.trim(), notes: next.notes?.trim() || undefined, expenses: next.expenses || undefined };
+    const clean: Session = { ...next, location: existingName(locations, next.location), notes: next.notes?.trim() || undefined, expenses: next.expenses || undefined };
     await saveSession(clean, saveMessage(clean));
     go(isRunning(clean) ? 'live' : '');
   }
@@ -77,10 +80,10 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
         <input class="input" type="number" inputMode="numeric" min={0} value={d.breakMinutes ?? ''}
           onInput={(e) => set({ breakMinutes: Number(e.currentTarget.value) || undefined })} />
       </Field>
-      <Field label="Location"><LocationInput value={d.location} onChange={(location) => set({ location })} suggestions={recentLocations(st.sessions)} /></Field>
-      <Field label="Game"><GamePicker value={d.game} onChange={(game) => set({ game })} settings={st.settings} /></Field>
-      <Field label="Blinds"><BlindsInput value={d.blinds} onChange={(blinds) => set({ blinds })} suggestions={recentBlinds(st.sessions)} /></Field>
-      <Field label="Currency"><CurrencyPicker value={d.currency} onChange={(currency) => set({ currency })} settings={st.settings} /></Field>
+      <Field label="Location"><LocationPicker value={d.location} onChange={(location) => set({ location })} locations={locations} /></Field>
+      <Field label="Stakes">
+        <StakePicker value={{ game: d.game, blinds: d.blinds, currency: d.currency }} onChange={set} stakes={playedStakes(st.sessions)} settings={st.settings} />
+      </Field>
 
       <Field label="Buy-ins">
         <div class="stack tight">

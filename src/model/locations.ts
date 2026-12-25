@@ -1,4 +1,4 @@
-import type { Session } from './session';
+import { newestFirst, type Session } from './session';
 
 export interface LocationCount {
   name: string;
@@ -12,6 +12,16 @@ export function locationCounts(sessions: Session[]): LocationCount[] {
   return [...n]
     .map(([name, count]) => ({ name, sessions: count }))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
+
+/** Every location in use, the one played last first. */
+export const playedLocations = (sessions: Session[]): string[] =>
+  [...new Set(newestFirst(sessions).map((s) => s.location).filter(Boolean))];
+
+/** The name as it is already spelled when only capitals or outer spaces differ, so there is no second "casino x". */
+export function existingName(names: string[], typed: string): string {
+  const t = typed.trim();
+  return names.find((n) => n === t) ?? names.find((n) => n.toLowerCase() === t.toLowerCase()) ?? t;
 }
 
 /** The other location that `typed` names (ignoring case and outer spaces), so renaming `from` to it is a merge. */

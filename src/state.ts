@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import * as db from './store/db';
 import { plainSigned } from './model/money';
 import { profit, stakesLabel, touch, type Session } from './model/session';
-import { DEFAULT_SETTINGS, type LastUsed, type Settings } from './model/settings';
+import { DEFAULT_SETTINGS, type Settings } from './model/settings';
 import { nowIso } from './model/time';
 import type { RateCache } from './rates/rates';
 import type { RateTries } from './rates/refresh';
@@ -31,7 +31,6 @@ export interface AppState {
   settings: Settings;
   github: GithubConfig | null;
   sync: SyncStatus;
-  lastUsed: LastUsed | null;
   rates: RateCache; // exchange rates, device only
   rateTries: RateTries; // device only
   rateErrors: Record<string, string>; // currency → why its last request failed; not saved
@@ -46,7 +45,6 @@ let state: AppState = {
   settings: DEFAULT_SETTINGS,
   github: null,
   sync: NO_SYNC,
-  lastUsed: null,
   rates: {},
   rateTries: { day: '', counts: {} },
   rateErrors: {},
@@ -72,12 +70,11 @@ export function useAppState(): AppState {
 }
 
 export async function loadState(): Promise<void> {
-  const [sessions, settings, github, sync, lastUsed, rates, rateTries] = await Promise.all([
+  const [sessions, settings, github, sync, rates, rateTries] = await Promise.all([
     db.allSessions(),
     db.getKv<Settings>('settings'),
     db.getKv<GithubConfig>('github'),
     db.getKv<SyncStatus>('sync'),
-    db.getKv<LastUsed>('lastUsed'),
     db.getKv<RateCache>('rates'),
     db.getKv<RateTries>('rateTries'),
   ]);
@@ -87,7 +84,6 @@ export async function loadState(): Promise<void> {
     settings: { ...DEFAULT_SETTINGS, ...settings },
     github: github ?? null,
     sync: { ...NO_SYNC, ...sync, syncing: false },
-    lastUsed: lastUsed ?? null,
     rates: rates ?? {},
     rateTries: rateTries ?? { day: '', counts: {} },
   });
@@ -148,7 +144,6 @@ export async function renameLocation(from: string, to: string): Promise<number> 
   if (!affected.length || !to || to === from) return 0;
   const n = affected.length;
   await saveSessions(affected.map((s) => ({ ...s, location: to })), `Rename location ${from} to ${to} in ${n} session${n > 1 ? 's' : ''}`);
-  if (state.lastUsed?.location === from) await setLastUsed({ ...state.lastUsed, location: to });
   return n;
 }
 
@@ -157,11 +152,6 @@ export async function updateSettings(next: Settings, message = 'Settings'): Prom
   await db.setKv('settings', settings);
   set({ settings });
   await markChanged(message);
-}
-
-export async function setLastUsed(lastUsed: LastUsed): Promise<void> {
-  await db.setKv('lastUsed', lastUsed);
-  set({ lastUsed });
 }
 
 /** Adds fetched exchange rates to the cache. Not a change to back up: they can always be fetched again. */

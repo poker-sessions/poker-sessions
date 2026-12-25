@@ -1,49 +1,62 @@
 import { useState } from 'preact/hooks';
 import { formatMoney } from '../model/money';
-import { isRunning, newSession, stakesLabel, totalBuyIn, type Blinds, type Session } from '../model/session';
+import { existingName, playedLocations } from '../model/locations';
+import { isRunning, newSession, stakesLabel, totalBuyIn, type Session } from '../model/session';
 import { visibleGames } from '../model/settings';
+import { lastBuyIn, lastPlayed, playedStakes, type StakeDraft } from '../model/stakes';
 import { formatClock, formatTime, fromInputValue, nowIso } from '../model/time';
-import { describeSession, saveMessage, saveSession, setLastUsed, type AppState } from '../state';
-import { BlindsInput, CurrencyPicker, Field, GamePicker, LocationInput, MoneyInput } from './fields';
-import { coloredMoney, go, profitClass, recentBlinds, recentLocations, useNow } from './util';
+import { describeSession, saveMessage, saveSession, type AppState } from '../state';
+import { Field, LocationPicker, MoneyInput, StakePicker } from './fields';
+import { coloredMoney, go, profitClass, useNow } from './util';
 
 export function LivePage({ st }: { st: AppState }) {
   const running = st.sessions.find(isRunning);
   return running ? <Running key={running.id} s={running} /> : <StartForm st={st} />;
 }
 
+/** Filled in from the last session: at the table, checking it and tapping Start is usually enough. */
 function StartForm({ st }: { st: AppState }) {
-  const lu = st.lastUsed;
-  const [location, setLocation] = useState(lu?.location ?? '');
-  const [game, setGame] = useState(lu?.game ?? visibleGames(st.settings)[0] ?? 'NLHE');
-  const [blinds, setBlinds] = useState<Blinds | undefined>(lu?.blinds);
-  const [currency, setCurrency] = useState(lu?.currency ?? st.settings.defaultCurrency);
-  const [buyIn, setBuyIn] = useState<number | undefined>(lu?.buyIn);
+  const last = lastPlayed(st.sessions);
+  const locations = playedLocations(st.sessions);
+  const [location, setLocation] = useState(last.location);
+  const [stake, setStake] = useState<StakeDraft>(
+    last.stake ?? { game: visibleGames(st.settings)[0] ?? 'NLHE', currency: st.settings.defaultCurrency });
+  const [buyIn, setBuyIn] = useState<number | undefined>(last.buyIn);
+  const [earlier, setEarlier] = useState(false);
   const [startedAt, setStartedAt] = useState('');
   const [error, setError] = useState('');
 
+  /** Another stake brings its own last buy-in. A new one starts empty, and typing its blinds keeps what was entered. */
+  function pickStake(next: StakeDraft) {
+    setStake(next);
+    const known = next.blinds && lastBuyIn(st.sessions, { ...next, blinds: next.blinds });
+    if (known || !next.blinds) setBuyIn(known);
+  }
+
   async function start() {
-    if (!blinds?.bb) return setError('Enter the blinds (at least the big blind).');
+    if (!stake.blinds?.bb) return setError('Enter the blinds (at least the big blind).');
     if (!buyIn) return setError('Enter the buy-in amount.');
     const at = fromInputValue(startedAt) ?? nowIso();
     if (Date.parse(at) > Date.now()) return setError('The start time is in the future.');
-    const s = newSession({ start: at, location: location.trim(), game, blinds, currency, buyIns: [{ amount: buyIn, at }] });
+    const s = newSession({ start: at, location: existingName(locations, location), ...stake, buyIns: [{ amount: buyIn, at }] });
     await saveSession(s, `Start: ${describeSession(s)}`);
-    await setLastUsed({ location: s.location, game, blinds, currency, buyIn });
   }
 
   return (
     <form class="stack" onSubmit={(e) => { e.preventDefault(); start(); }}>
-      <Field label="Location"><LocationInput value={location} onChange={setLocation} suggestions={recentLocations(st.sessions)} /></Field>
-      <Field label="Game"><GamePicker value={game} onChange={setGame} settings={st.settings} /></Field>
-      <Field label="Blinds"><BlindsInput value={blinds} onChange={setBlinds} suggestions={recentBlinds(st.sessions)} /></Field>
-      <Field label="Currency"><CurrencyPicker value={currency} onChange={setCurrency} settings={st.settings} /></Field>
-      <Field label="Buy-in"><MoneyInput value={buyIn} onChange={setBuyIn} placeholder="e.g. 300" /></Field>
-      <Field label="Started at" hint="Leave empty to start now.">
-        <input class="input" type="datetime-local" value={startedAt} onInput={(e) => setStartedAt(e.currentTarget.value)} />
-      </Field>
+      <Field label="Location"><LocationPicker value={location} onChange={setLocation} locations={locations} /></Field>
+      <div class="pair">
+        <Field label="Stakes"><StakePicker value={stake} onChange={pickStake} stakes={playedStakes(st.sessions)} settings={st.settings} /></Field>
+        <Field label="Buy-in"><MoneyInput value={buyIn} onChange={setBuyIn} placeholder="e.g. 300" /></Field>
+      </div>
+      {earlier && (
+        <Field label="Started at" hint="Leave empty to start now.">
+          <input class="input" type="datetime-local" value={startedAt} onInput={(e) => setStartedAt(e.currentTarget.value)} />
+        </Field>
+      )}
       {error && <div class="error">{error}</div>}
       <button class="btn primary big" type="submit">Start session</button>
+      {!earlier && <button class="link" type="button" onClick={() => setEarlier(true)}>Started earlier?</button>}
     </form>
   );
 }
