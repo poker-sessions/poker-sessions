@@ -106,8 +106,8 @@
   already on each one), so the backup format is unchanged. `lastUsed` is gone: the sessions themselves say it. 182 tests.
 - 2026-12-25: on the phone the "new version" banner still did not come. Reproduced: without a connection in the first
   seconds after the app comes back, the one look for a new version failed and was not repeated. Now it tries up to 4
-  times within about 20 s, and also when the connection returns (`src/update.ts`). Whether that was the cause on the
-  phone shows only at the update after this one. 186 tests.
+  times within about 20 s, and also when the connection returns (`src/update.ts`). Confirmed on the
+  phone with 0.2.1: the message comes by itself. 186 tests.
 - 2026-12-25, 0.2.0: the rebuy form starts at 100 every time, as the user asked (it was the first buy-in). The time of
   each rebuy (always saved) is now also shown in the session's form. Version numbers from here on (CLAUDE.md).
 - 2026-12-25, 0.2.1: "Add past session" removed, as the user asked: a past session is a live one with "Started earlier?"
@@ -125,6 +125,7 @@
   After backups from the phone, `~/code/poker-sessions-data` is behind until it is pulled the same way.
 - The phone's token has an expiry: when the badge says "Backup failed", make a new one and connect again. One token per
   device. A lost device: delete its token on GitHub.
+- Every item of the security list (README → Security) is done; two-factor on GitHub confirmed by the user.
 
 ## Waiting on the user
 - The totals Poker Manager and PBT show, to compare with the import (not given yet).
