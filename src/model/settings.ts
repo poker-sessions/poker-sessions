@@ -4,6 +4,7 @@ import { nowIso } from './time';
 export interface Settings {
   games: string[];
   hiddenGames: string[];
+  removedGames: string[]; // old names of renamed games: a copy of the list on another device must not bring them back
   currencies: string[];
   hiddenCurrencies: string[];
   defaultCurrency: string;
@@ -14,6 +15,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   games: ['NLHE', 'PLO'],
   hiddenGames: [],
+  removedGames: [],
   currencies: ['EUR', 'USD', 'GBP'],
   hiddenCurrencies: [],
   defaultCurrency: 'EUR',
@@ -21,19 +23,28 @@ export const DEFAULT_SETTINGS: Settings = {
   updatedAt: '1970-01-01T00:00:00Z',
 };
 
-const has = (list: string[], v: string) => list.some((x) => x.toLowerCase() === v.toLowerCase());
-
 export const visibleGames = (s: Settings) => s.games.filter((g) => !s.hiddenGames.includes(g));
 export const visibleCurrencies = (s: Settings) => s.currencies.filter((c) => !s.hiddenCurrencies.includes(c));
 
 export function withGame(s: Settings, name: string): Settings {
   const g = name.trim();
   if (!g) return s;
-  if (has(s.games, g)) {
-    const existing = s.games.find((x) => x.toLowerCase() === g.toLowerCase())!;
-    return { ...s, hiddenGames: s.hiddenGames.filter((x) => x !== existing), updatedAt: nowIso() };
-  }
-  return { ...s, games: [...s.games, g], updatedAt: nowIso() };
+  const existing = s.games.find((x) => x.toLowerCase() === g.toLowerCase());
+  if (existing) return { ...s, hiddenGames: s.hiddenGames.filter((x) => x !== existing), updatedAt: nowIso() };
+  return { ...s, games: [...s.games, g], removedGames: s.removedGames.filter((x) => x !== g), updatedAt: nowIso() };
+}
+
+/** The list with `from` renamed to `to`, or null when another game already has that name. */
+export function withGameRenamed(s: Settings, from: string, to: string): Settings | null {
+  if (s.games.some((g) => g !== from && g.toLowerCase() === to.toLowerCase())) return null;
+  const swap = (g: string) => (g === from ? to : g);
+  return {
+    ...s,
+    games: s.games.map(swap),
+    hiddenGames: s.hiddenGames.map(swap),
+    removedGames: [...s.removedGames.filter((g) => g !== from && g !== to), from],
+    updatedAt: nowIso(),
+  };
 }
 
 /** Hands per hour typed by the user, or null when it is not a sensible number (1 to 1000). */
@@ -63,13 +74,18 @@ export function knownCurrencyCodes(): string[] {
   }
 }
 
-/** Newer settings win; the game and currency lists are unions, so nothing added on one device is lost. */
+/**
+ * Newer settings win; the game and currency lists are unions, so nothing added on one device is lost. A game that was
+ * renamed is in the older list under its old name: `removedGames` keeps that name out, unless the newer list has it.
+ */
 export function mergeSettings(a: Settings, b: Settings): Settings {
   const [newer, older] = Date.parse(a.updatedAt) >= Date.parse(b.updatedAt) ? [a, b] : [b, a];
   const union = (x: string[], y: string[]) => [...x, ...y.filter((v) => !x.includes(v))];
+  const removedGames = union(newer.removedGames, older.removedGames).filter((g) => !newer.games.includes(g));
   return {
     ...newer,
-    games: union(newer.games, older.games),
+    games: union(newer.games, older.games.filter((g) => !removedGames.includes(g))),
+    removedGames,
     currencies: union(newer.currencies, older.currencies),
   };
 }

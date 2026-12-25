@@ -126,6 +126,10 @@
     or saved with the old game; now it only adds (`AddRow` in `ui/fields.tsx`). An end time still to come is refused
     (`validate`, which the Live screen now uses too). The rebuy form's message stayed after Cancel. Two taps on Start
     at the same moment made two sessions. A session imported without stakes can be saved without them. 194 tests.
+  - A renamed game came back under its old name with the next backup, because the game lists of the device and the
+    backup are joined. Settings now keep the old names (`removedGames`, `withGameRenamed` and `mergeSettings` in
+    `model/settings.ts`); older backups read as before. Limit: a device whose settings are newer and that never saw
+    the rename still brings the old name back. 196 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.

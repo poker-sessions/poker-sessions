@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { parseBackup, serializeBackup } from '../src/model/backup';
 import type { Session } from '../src/model/session';
-import { DEFAULT_SETTINGS, withGame, type Settings } from '../src/model/settings';
+import { DEFAULT_SETTINGS, withGame, withGameRenamed, type Settings } from '../src/model/settings';
 import {
   base64ToUtf8, errorKind, GithubError, GithubRepo, PublicRepoError, tokenProblem, utf8ToBase64,
 } from '../src/sync/github';
@@ -51,6 +51,18 @@ describe('syncOnce', () => {
     expect(a.sessions.map((s) => s.id).sort()).toEqual(['a1', 'b1']);
     expect(a.settings.games).toContain('Stud');
     expect(repo.commits).toHaveLength(2);
+  });
+
+  test('a game renamed on one device is renamed in the backup and on the other device, not listed twice', async () => {
+    const repo = new FakeRepo();
+    const before = { ...withGame(DEFAULT_SETTINGS, 'ShortDeck'), updatedAt: '2026-12-01T00:00:00Z' };
+    const a = device([mk({ id: 'a1' })], before);
+    const b = device([], before);
+    await syncOnce(a.deps(repo));
+    a.settings = { ...withGameRenamed(a.settings, 'ShortDeck', 'Short Deck')!, updatedAt: '2026-12-02T00:00:00Z' };
+    await syncOnce(a.deps(repo));
+    await syncOnce(b.deps(repo));
+    for (const games of [a.settings.games, backup(repo).settings.games, b.settings.games]) expect(games).toEqual(['NLHE', 'PLO', 'Short Deck']);
   });
 
   test('the newer edit wins on both sides', async () => {

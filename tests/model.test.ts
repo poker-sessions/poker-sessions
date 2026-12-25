@@ -3,7 +3,7 @@ import { amountToInput, formatMoney, parseMoney, plainSigned } from '../src/mode
 import {
   alignBuyIns, durationMinutes, endIfCashedOut, formatStakes, profit, runningProblems, runningSession, stakesLabel, validate,
 } from '../src/model/session';
-import { DEFAULT_SETTINGS, mergeSettings, parseHandsPerHour, withCurrency, withGame } from '../src/model/settings';
+import { DEFAULT_SETTINGS, mergeSettings, parseHandsPerHour, withCurrency, withGame, withGameRenamed } from '../src/model/settings';
 import { fromInputValue, formatDuration, monthsAgo, toInputValue, toLocalIso } from '../src/model/time';
 import { parseBackup, serializeBackup } from '../src/model/backup';
 import { mk } from './helpers';
@@ -198,6 +198,24 @@ describe('settings', () => {
     expect(m.games).toContain('Stud');
     expect(m.currencies).toContain('CHF');
   });
+  test('a renamed game does not come back under its old name from the other copy of the list', () => {
+    const before = { ...withGame(DEFAULT_SETTINGS, 'ShortDeck'), hiddenGames: ['ShortDeck'], updatedAt: '2026-12-01T00:00:00Z' };
+    const renamed = { ...withGameRenamed(before, 'ShortDeck', 'Short Deck')!, updatedAt: '2026-12-02T00:00:00Z' };
+    expect(renamed).toMatchObject({ games: ['NLHE', 'PLO', 'Short Deck'], hiddenGames: ['Short Deck'], removedGames: ['ShortDeck'] });
+    expect(withGameRenamed(before, 'ShortDeck', 'plo')).toBeNull(); // another game has that name
+    // This device against the backup written before the rename, and the other device against the backup after it.
+    for (const m of [mergeSettings(renamed, before), mergeSettings(before, renamed)]) {
+      expect(m.games).toEqual(['NLHE', 'PLO', 'Short Deck']);
+      expect(m.removedGames).toEqual(['ShortDeck']);
+    }
+    // A game the other device added in the meantime is still kept.
+    const added = { ...withGame(before, 'Stud'), updatedAt: '2026-12-01T12:00:00Z' };
+    expect(mergeSettings(renamed, added).games).toEqual(['NLHE', 'PLO', 'Short Deck', 'Stud']);
+    // Adding the old name again is a new decision: it stays, here and after the next merge.
+    const again = { ...withGame(renamed, 'ShortDeck'), updatedAt: '2026-12-03T00:00:00Z' };
+    expect(again.removedGames).toEqual([]);
+    expect(mergeSettings(again, renamed)).toMatchObject({ games: ['NLHE', 'PLO', 'Short Deck', 'ShortDeck'], removedGames: [] });
+  });
 });
 
 describe('backup file', () => {
@@ -214,8 +232,8 @@ describe('backup file', () => {
     expect(serializeBackup(DEFAULT_SETTINGS, [shuffled, s2])).toBe(text);
   });
   test('a backup from before a setting existed gets its default', () => {
-    const { handsPerHour: _h, ...old } = DEFAULT_SETTINGS;
-    expect(parseBackup(serializeBackup(old as typeof DEFAULT_SETTINGS, [])).settings.handsPerHour).toBe(25);
+    const { handsPerHour: _h, removedGames: _r, ...old } = DEFAULT_SETTINGS;
+    expect(parseBackup(serializeBackup(old as typeof DEFAULT_SETTINGS, [])).settings).toMatchObject({ handsPerHour: 25, removedGames: [] });
   });
   test('rejects other JSON', () => {
     expect(() => parseBackup('{"sessions": []}')).toThrow(/not written by Poker Sessions/);

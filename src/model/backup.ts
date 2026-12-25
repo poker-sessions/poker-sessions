@@ -88,7 +88,7 @@ export function sessionProblem(s: unknown): string | null {
 }
 
 function settingsProblem(st: Record<string, unknown>): string | null {
-  for (const k of ['games', 'hiddenGames', 'currencies', 'hiddenCurrencies']) if (!isTextList(st[k])) return `${k} is not a list of names`;
+  for (const k of ['games', 'hiddenGames', 'removedGames', 'currencies', 'hiddenCurrencies']) if (!isTextList(st[k])) return `${k} is not a list of names`;
   if (!isText(st.defaultCurrency) || !st.defaultCurrency) return 'the default currency is missing';
   if (!isNumber(st.handsPerHour) || st.handsPerHour <= 0) return 'hands per hour is not a number above 0';
   if (!isTime(st.updatedAt)) return 'the saved-at time is unreadable';

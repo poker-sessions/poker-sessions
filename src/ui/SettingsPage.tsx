@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { backupJson, sessionsCsv, shareFile } from '../export';
 import { locationCounts, mergeTarget } from '../model/locations';
-import { parseHandsPerHour, visibleCurrencies, withCurrency, withGame } from '../model/settings';
+import { parseHandsPerHour, visibleCurrencies, withCurrency, withGame, withGameRenamed } from '../model/settings';
 import { renameLocation, saveSessions, updateSettings, type AppState } from '../state';
 import { BackupSettings } from './Backup';
 import { CurrencyPicker, Field } from './fields';
@@ -13,9 +13,9 @@ export function SettingsPage({ st }: { st: AppState }) {
   async function renameGame(from: string, raw: string): Promise<string | void> {
     const to = raw.trim();
     if (!to || to === from) return;
-    if (s.games.some((g) => g !== from && g.toLowerCase() === to.toLowerCase())) return 'That game already exists.';
-    const swap = (g: string) => (g === from ? to : g);
-    await updateSettings({ ...s, games: s.games.map(swap), hiddenGames: s.hiddenGames.map(swap) }, `Settings: rename game ${from} to ${to}`);
+    const renamed = withGameRenamed(s, from, to);
+    if (!renamed) return 'That game already exists.';
+    await updateSettings(renamed, `Settings: rename game ${from} to ${to}`);
     const affected = st.sessions.filter((x) => x.game === from && !x.deleted);
     if (affected.length && confirm(`Also rename ${from} to ${to} in ${affected.length} past session(s)?`)) {
       await saveSessions(affected.map((x) => ({ ...x, game: to })), `Rename game ${from} to ${to} in ${affected.length} sessions`);
