@@ -60,7 +60,10 @@ export function serializeBackup(settings: Settings, sessions: Session[]): string
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v: unknown): v is string => typeof v === 'string';
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const isTime = (v: unknown) => isText(v) && !isNaN(Date.parse(v));
+// Times as the app writes them: "2026-12-19T21:30:00+01:00", or with Z. Other spellings a browser can read
+// ("Dec 19, 2026") are refused, because the day of a session is taken from the text itself.
+const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+const isTime = (v: unknown) => isText(v) && ISO_TIME.test(v) && !isNaN(Date.parse(v));
 const isTextList = (v: unknown) => Array.isArray(v) && v.every(isText);
 const missingOr = (v: unknown, ok: (v: unknown) => boolean) => v === undefined || ok(v);
 
@@ -75,7 +78,8 @@ export function sessionProblem(s: unknown): string | null {
   if (!isText(s.game)) return 'the game is not text';
   const b = s.blinds;
   if (b !== undefined && !(isObject(b) && isNumber(b.sb) && isNumber(b.bb) && missingOr(b.third, isNumber))) return 'the blinds are not amounts';
-  if (!Array.isArray(s.buyIns) || !s.buyIns.every((x) => isObject(x) && isNumber(x.amount) && isText(x.at))) return 'the buy-ins are missing or not amounts';
+  if (!Array.isArray(s.buyIns) || !s.buyIns.every((x) => isObject(x) && isNumber(x.amount))) return 'the buy-ins are missing or not amounts';
+  if (!s.buyIns.every((x) => isTime(x.at))) return 'a buy-in has no readable time'; // it is shown on the Live screen
   if (!missingOr(s.cashOut, isNumber)) return 'the cash-out is not an amount';
   if (!missingOr(s.expenses, isNumber)) return 'the expenses are not an amount';
   if (!isText(s.currency) || !s.currency) return 'the currency is missing';

@@ -7,9 +7,11 @@ import { join, resolve } from 'node:path';
 import Papa from 'papaparse';
 import { expect, test } from 'vitest';
 import { prepare, previewImport } from '../src/import/run';
+import { parseBackup } from '../src/model/backup';
 import { DEFAULT_SETTINGS } from '../src/model/settings';
 
-const dir = resolve(process.env.POKER_DATA_DIR ?? '../poker-sessions-data', 'imports');
+const data = resolve(process.env.POKER_DATA_DIR ?? '../poker-sessions-data');
+const dir = join(data, 'imports');
 const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.csv')).sort() : [];
 const num = (v: string | undefined) => Math.round(Number(v || 0) * 100);
 
@@ -20,6 +22,12 @@ function rawRows(text: string): Record<string, string>[] {
 }
 
 if (!files.length) test.skip('real exports (none on this machine)', () => {});
+
+// A stricter check in parseBackup must never lock the real backup out: the sync would stop on every device.
+const backup = join(data, 'sessions.json');
+test.skipIf(!existsSync(backup))('the real backup is read without a problem', () => {
+  expect(() => parseBackup(readFileSync(backup, 'utf8'))).not.toThrow();
+});
 
 for (const name of files) {
   const text = readFileSync(join(dir, name), 'utf8');
