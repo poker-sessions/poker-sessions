@@ -5,6 +5,7 @@ import { fetchRatesOnOpen } from './rates/refresh';
 import { loadState } from './state';
 import { requestPersistence } from './store/db';
 import { startAutoSync } from './sync/sync';
+import { lookForUpdates } from './update';
 import './style.css';
 
 render(<App />, document.getElementById('app')!);
@@ -20,13 +21,5 @@ const update = registerSW({
   onNeedRefresh() {
     window.dispatchEvent(new CustomEvent('app-update', { detail: () => update() }));
   },
-  // The browser looks for a new version only when the page is loaded. iOS brings a Home Screen app back as it was
-  // left, without loading it again, so it would hear of one only after being swiped away. So: look whenever the app
-  // comes back to the front (one small request for sw.js; offline it fails and nothing happens).
-  onRegisteredSW(_url, registration) {
-    if (!registration) return;
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') registration.update().catch(() => {});
-    });
-  },
+  onRegisteredSW: (_url, registration) => registration && lookForUpdates(registration),
 });

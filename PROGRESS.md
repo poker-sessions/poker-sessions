@@ -104,6 +104,10 @@
   their last items, no free text otherwise. Choosing a stake fills in its last buy-in. "Started at" is behind "Started
   earlier?". The add/edit form uses the same drop-downs. Sessions are stored as before (game, blinds and currency were
   already on each one), so the backup format is unchanged. `lastUsed` is gone: the sessions themselves say it. 182 tests.
+- 2026-12-25: on the phone the "new version" banner still did not come. Reproduced: without a connection in the first
+  seconds after the app comes back, the one look for a new version failed and was not repeated. Now it tries up to 4
+  times within about 20 s, and also when the connection returns (`src/update.ts`). Whether that was the cause on the
+  phone shows only at the update after this one. 186 tests.
 
 ## Next
 - UX fixes after the first real sessions on the phone.
