@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { amountToInput, formatMoney, parseMoney, plainSigned } from '../src/model/money';
 import {
-  alignBuyIns, durationMinutes, endIfCashedOut, formatStakes, profit, runningProblems, stakesLabel, validate,
+  alignBuyIns, durationMinutes, endIfCashedOut, formatStakes, profit, runningProblems, runningSession, stakesLabel, validate,
 } from '../src/model/session';
 import { DEFAULT_SETTINGS, mergeSettings, parseHandsPerHour, withCurrency, withGame } from '../src/model/settings';
 import { fromInputValue, formatDuration, monthsAgo, toInputValue, toLocalIso } from '../src/model/time';
@@ -89,6 +89,19 @@ describe('session', () => {
     expect(validate(mk())).toEqual([]);
     expect(validate(mk({ buyIns: [] }))).toHaveLength(1);
     expect(validate(mk({ end: '2026-12-01T19:00:00+01:00' }))).toHaveLength(1);
+    expect(validate(mk({ expenses: -500 }))).toEqual(['Tips and expenses cannot be negative.']);
+  });
+  test('an end time still to come is refused: it would count hours that were not played', () => {
+    const s = mk(); // ends at midnight
+    expect(validate(s, new Date('2026-12-02T00:00:00+01:00'))).toEqual([]);
+    expect(validate(s, new Date('2026-12-01T23:59:00+01:00'))).toEqual(['The end time is in the future.']);
+    expect(validate(mk({ end: undefined, cashOut: undefined }), new Date('2026-12-01T21:00:00+01:00'))).toEqual([]);
+  });
+  test('the running session is the one started last, should there be two', () => {
+    const early = mk({ end: undefined, cashOut: undefined });
+    const late = mk({ start: '2026-12-03T20:00:00+01:00', end: undefined, cashOut: undefined });
+    expect(runningSession([early, late, mk()])).toBe(late);
+    expect(runningSession([mk(), { ...late, deleted: true }])).toBeUndefined();
   });
   test('a moved start takes the first buy-in along, and rebuys that would be before it', () => {
     const rebuys = [

@@ -79,6 +79,9 @@ export const stakesWithCurrency = (s: Pick<Session, 'blinds' | 'currency' | 'gam
 export const newestFirst = (sessions: Session[]) =>
   sessions.filter((s) => !s.deleted).sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
 
+/** The session being played, if any. Should there be two (started on two devices), the one started last. */
+export const runningSession = (sessions: Session[]) => newestFirst(sessions).find(isRunning);
+
 export function newId(): string {
   return crypto.randomUUID();
 }
@@ -96,14 +99,16 @@ export function touch(s: Session): Session {
   return { ...s, updatedAt: nowIso() };
 }
 
-/** "Problems that block saving", or [] when the session is valid. */
-export function validate(s: Session): string[] {
+/** "Problems that block saving", or [] when the session is valid. An end still to come would count hours not played. */
+export function validate(s: Session, now: Date = new Date()): string[] {
   const errs: string[] = [];
   if (isNaN(Date.parse(s.start))) errs.push('Start time is missing.');
-  if (s.end && Date.parse(s.end) < Date.parse(s.start)) errs.push('End time is before the start time.');
+  if (s.end && Date.parse(s.end) < Date.parse(s.start)) errs.push('The end time is before the start time.');
+  if (s.end && Date.parse(s.end) > now.getTime()) errs.push('The end time is in the future.');
   if (!s.buyIns.length) errs.push('Add at least one buy-in.');
   if (s.buyIns.some((b) => b.amount < 0)) errs.push('Buy-ins cannot be negative.');
   if (s.cashOut !== undefined && s.cashOut < 0) errs.push('Cash-out cannot be negative.');
+  if ((s.expenses ?? 0) < 0) errs.push('Tips and expenses cannot be negative.');
   if (!s.currency) errs.push('Pick a currency.');
   if (!s.game) errs.push('Pick a game.');
   return errs;

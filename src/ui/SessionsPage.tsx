@@ -1,5 +1,5 @@
 import { formatMoney } from '../model/money';
-import { durationMinutes, isRunning, profit, stakesLabel, totalBuyIn, type Session } from '../model/session';
+import { durationMinutes, isRunning, newestFirst, profit, runningSession, stakesLabel, totalBuyIn, type Session } from '../model/session';
 import { formatDate, formatDuration, monthKey, monthLabel } from '../model/time';
 import type { AppState } from '../state';
 import { applyFilter } from '../stats/filter';
@@ -8,8 +8,8 @@ import { ThreeMonths } from './ThreeMonths';
 import { coloredMoney, profitClass } from './util';
 
 export function SessionsPage({ st }: { st: AppState }) {
-  const list = st.sessions.filter((s) => !s.deleted).sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
-  const live = list.find(isRunning);
+  const list = newestFirst(st.sessions);
+  const live = runningSession(st.sessions);
   const done = applyFilter(list, st.filter);
 
   const months: [string, Session[]][] = [];

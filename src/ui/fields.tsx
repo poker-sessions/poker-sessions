@@ -75,7 +75,11 @@ function AddRow(props: { placeholder: string; onAdd: (v: string) => Promise<stri
         <input class="input" autoFocus value={v} placeholder={props.placeholder} list={props.list ? 'add-list' : undefined}
           autoCapitalize={props.upper ? 'characters' : 'words'}
           onInput={(e) => setV(e.currentTarget.value)}
-          onKeyDown={(e) => e.key === 'Enter' && submit()} />
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter') return;
+            e.preventDefault(); // inside a form, Enter would also submit it: start or save the session as it is
+            submit();
+          }} />
         <button type="button" class="btn small primary" onClick={submit}>Add</button>
         <button type="button" class="btn small" onClick={props.onCancel}>Cancel</button>
       </div>

@@ -1,7 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { formatMoney } from '../model/money';
 import { existingName, playedLocations } from '../model/locations';
-import { isRunning, newSession, profit, stakesLabel, totalBuyIn, type Session } from '../model/session';
+import { newSession, profit, runningProblems, runningSession, stakesLabel, totalBuyIn, validate, type Session } from '../model/session';
 import { visibleGames } from '../model/settings';
 import { lastBuyIn, lastPlayed, playedStakes, type StakeDraft } from '../model/stakes';
 import { formatClock, formatTime, fromInputValue, nowIso } from '../model/time';
@@ -10,7 +10,7 @@ import { Field, LocationPicker, MoneyInput, StakePicker } from './fields';
 import { coloredMoney, go, profitClass, useNow } from './util';
 
 export function LivePage({ st }: { st: AppState }) {
-  const running = st.sessions.find(isRunning);
+  const running = runningSession(st.sessions);
   return running ? <Running key={running.id} s={running} /> : <StartForm st={st} />;
 }
 
@@ -25,6 +25,7 @@ function StartForm({ st }: { st: AppState }) {
   const [earlier, setEarlier] = useState(false);
   const [startedAt, setStartedAt] = useState('');
   const [error, setError] = useState('');
+  const starting = useRef(false);
 
   /** Another stake brings its own last buy-in. A new one starts empty, and typing its blinds keeps what was entered. */
   function pickStake(next: StakeDraft) {
@@ -34,12 +35,20 @@ function StartForm({ st }: { st: AppState }) {
   }
 
   async function start() {
+    if (starting.current) return; // a second tap while the first is being saved must not start a second session
     if (!stake.blinds?.bb) return setError('Enter the blinds (at least the big blind).');
     if (!buyIn) return setError('Enter the buy-in amount.');
     const at = fromInputValue(startedAt) ?? nowIso();
-    if (Date.parse(at) > Date.now()) return setError('The start time is in the future.');
     const s = newSession({ start: at, location: existingName(locations, location), ...stake, buyIns: [{ amount: buyIn, at }] });
-    await saveSession(s, `Start: ${describeSession(s)}`);
+    const problem = [...validate(s), ...runningProblems(s)][0];
+    if (problem) return setError(problem);
+    starting.current = true;
+    try {
+      await saveSession(s, `Start: ${describeSession(s)}`);
+    } catch (e) {
+      starting.current = false;
+      throw e;
+    }
   }
 
   return (
@@ -76,13 +85,17 @@ function Running({ s }: { s: Session }) {
   const invested = totalBuyIn(s);
   const result = profit({ ...s, cashOut, expenses });
   const elapsed = now.getTime() - Date.parse(s.start) - (s.breakMinutes ?? 0) * 60000;
+  /** Opens or closes the rebuy and end forms. A message from the one that was open goes with it. */
+  const show = (next: typeof mode) => {
+    setError('');
+    setMode(next);
+  };
 
   async function rebuy() {
-    if (!amount) return setError('Enter the rebuy amount.');
+    if (!amount || amount < 0) return setError('Enter the rebuy amount.');
     await saveSession({ ...s, buyIns: [...s.buyIns, { amount, at: nowIso() }] },
       `Rebuy: ${formatMoney(amount, s.currency)} at ${s.location || 'Unknown'} ${stakesLabel(s)}`);
-    setError('');
-    setMode('idle');
+    show('idle');
   }
 
   async function removeBuyIn(i: number) {
@@ -94,8 +107,9 @@ function Running({ s }: { s: Session }) {
   async function end() {
     if (cashOut === undefined) return setError('Enter the cash-out amount (0 if you lost it all).');
     const end = fromInputValue(endedAt) ?? nowIso();
-    if (Date.parse(end) < Date.parse(s.start)) return setError('The end time is before the start time.');
     const done: Session = { ...s, end, cashOut, expenses: expenses || undefined, notes: notes.trim() || undefined };
+    const problem = validate(done)[0];
+    if (problem) return setError(problem);
     await saveSession(done, saveMessage(done));
     go('');
   }
@@ -127,8 +141,8 @@ function Running({ s }: { s: Session }) {
 
       {mode === 'idle' && (
         <>
-          <button class="btn primary big" onClick={() => { setAmount(DEFAULT_REBUY); setMode('rebuy'); }}>Rebuy</button>
-          <button class="btn big" onClick={() => setMode('end')}>End session</button>
+          <button class="btn primary big" onClick={() => { setAmount(DEFAULT_REBUY); show('rebuy'); }}>Rebuy</button>
+          <button class="btn big" onClick={() => show('end')}>End session</button>
         </>
       )}
 
@@ -137,7 +151,7 @@ function Running({ s }: { s: Session }) {
           <Field label="Rebuy amount"><MoneyInput value={amount} onChange={setAmount} autoFocus /></Field>
           <div class="row-inline">
             <button class="btn primary" type="submit">Add rebuy</button>
-            <button class="btn" type="button" onClick={() => setMode('idle')}>Cancel</button>
+            <button class="btn" type="button" onClick={() => show('idle')}>Cancel</button>
           </div>
         </form>
       )}
@@ -155,7 +169,7 @@ function Running({ s }: { s: Session }) {
           </Field>
           <div class="row-inline">
             <button class="btn primary" type="submit">Save session</button>
-            <button class="btn" type="button" onClick={() => setMode('idle')}>Back</button>
+            <button class="btn" type="button" onClick={() => show('idle')}>Back</button>
           </div>
         </form>
       )}

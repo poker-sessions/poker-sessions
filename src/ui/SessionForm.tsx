@@ -31,7 +31,8 @@ export function SessionForm({ st, id }: { st: AppState; id?: string }) {
     if (buyIns.length && !buyIns[0].amount) errs.push('Enter the buy-in amount.');
     if (!running && next.cashOut === undefined) errs.push('Enter the cash-out.');
     if (!running && !next.end) errs.push('Enter the end time.');
-    if (!next.blinds?.bb) errs.push('Enter the blinds (at least the big blind).');
+    // A session imported without readable stakes can be saved as it came: its other fields may need fixing too.
+    if (!next.blinds?.bb && (existing?.blinds || next.blinds)) errs.push('Enter the blinds (at least the big blind).');
     setErrors(errs);
     if (errs.length) return;
     const clean: Session = { ...next, location: existingName(locations, next.location), notes: next.notes?.trim() || undefined, expenses: next.expenses || undefined };
